@@ -857,7 +857,7 @@ function setVisibleLabel(control, text) {
   }
 }
 
-function valuesForFilter(definition, { taxonomy, photos, albums, sourceIndex, peopleCountFilters, uniqueSorted }) {
+function valuesForFilter(definition, { taxonomy, photos, sourceIndex, peopleCountFilters, uniqueSorted }) {
   const source = definition.source ?? {};
   if (source.type === "album" || source.type === "album_source") {
     return sourceFilterOptions(sourceIndex, definition.key, definition.missingLabel, definition.preferredValues);
@@ -884,7 +884,7 @@ export function setupFilters({ controls, elements, taxonomy, photos, albums, sou
       continue;
     }
     setVisibleLabel(control, definition.label);
-    const values = valuesForFilter(definition, { taxonomy, photos, albums, sourceIndex, peopleCountFilters, uniqueSorted });
+    const values = valuesForFilter(definition, { taxonomy, photos, sourceIndex, peopleCountFilters, uniqueSorted });
     const emptyLabel = definition.emptyLabel ?? `全部${definition.label}`;
     if (sourceFilterKeys.includes(definition.key)) {
       fillSelectOptions(control, emptyLabel, values);

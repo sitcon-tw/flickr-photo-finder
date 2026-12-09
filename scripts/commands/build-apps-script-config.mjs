@@ -71,7 +71,7 @@ async function main() {
     try {
       currentContent = await readFile(outputPath, "utf8");
     } catch (error) {
-      throw new Error(`Could not read ${outputPath}. Run pnpm apps-script:build-config.`);
+      throw new Error(`Could not read ${outputPath}. Run pnpm apps-script:build-config.`, { cause: error });
     }
 
     if (currentContent !== content) {

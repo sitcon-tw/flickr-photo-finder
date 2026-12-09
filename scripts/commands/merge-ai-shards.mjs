@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { mergePhotoArtifacts } from "./merge-ai-photo-artifacts.mjs";
 
@@ -87,16 +87,12 @@ async function readJson(path) {
   try {
     return JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
-    throw new Error(`Could not read ${path}: ${error.message}`);
+    throw new Error(`Could not read ${path}: ${error.message}`, { cause: error });
   }
 }
 
 function sha256Text(value) {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function isPlainObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function maybeReadJson(path) {
@@ -105,20 +101,6 @@ async function maybeReadJson(path) {
   } catch {
     return null;
   }
-}
-
-async function shardOutputPaths(shardDir) {
-  const shardManifest = await maybeReadJson(join(shardDir, "shard-manifest.json"));
-  if (shardManifest && Array.isArray(shardManifest.shards)) {
-    return shardManifest.shards.map((shard) => shard.output_path).filter(Boolean);
-  }
-
-  const outputDir = join(shardDir, "outputs");
-  const filenames = await readdir(outputDir);
-  return filenames
-    .filter((filename) => /^shard-\d+-proposals\.json$/.test(filename))
-    .sort()
-    .map((filename) => join(outputDir, filename));
 }
 
 async function countJsonFilesIfExists(dir) {
@@ -140,81 +122,7 @@ async function countJsonFilesIfExists(dir) {
   return count;
 }
 
-function itemsFromShardPayload(payload, path) {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
-  if (isPlainObject(payload) && Array.isArray(payload.items)) {
-    return payload.items;
-  }
-  throw new Error(`${path} must be a JSON array or an object with items[]`);
-}
-
-function itemsFromVisualAuditPayload(payload) {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
-  if (isPlainObject(payload) && Array.isArray(payload.items)) {
-    return payload.items;
-  }
-  return [];
-}
-
-async function readShardItems(paths) {
-  const items = [];
-  for (const path of paths) {
-    const payload = await readJson(path);
-    const shardItems = itemsFromShardPayload(payload, path);
-    for (const item of shardItems) {
-      items.push({ item, sourcePath: path });
-    }
-  }
-  return items;
-}
-
-async function updateExecutionLog({ outputPath, paths, shardDir }) {
-  const logPath = join(shardDir, executionLogFile);
-  const log = await maybeReadJson(logPath);
-  if (!log || !Array.isArray(log.shards)) {
-    return { logPath: "", updated: false };
-  }
-
-  const now = new Date().toISOString();
-  for (const path of paths) {
-    const text = await readFile(path, "utf8");
-    const payload = JSON.parse(text);
-    const items = itemsFromShardPayload(payload, path);
-    const entry = log.shards.find((shard) => shard.output_path === path);
-    if (!entry) {
-      continue;
-    }
-    entry.output_item_count = items.length;
-    entry.output_sha256 = sha256Text(text);
-    if (entry.visual_audit_path) {
-      try {
-        const auditText = await readFile(entry.visual_audit_path, "utf8");
-        const auditPayload = JSON.parse(auditText);
-        entry.visual_audit_item_count = itemsFromVisualAuditPayload(auditPayload).length;
-        entry.visual_audit_sha256 = sha256Text(auditText);
-      } catch {
-        entry.visual_audit_item_count = null;
-        entry.visual_audit_sha256 = "";
-      }
-    }
-    if (!entry.status || entry.status === "pending" || entry.status === "running") {
-      entry.status = "completed";
-    }
-  }
-  const mergedText = await readFile(outputPath, "utf8");
-  log.merged_at = now;
-  log.merged_output_path = outputPath;
-  log.merged_output_sha256 = sha256Text(mergedText);
-  log.updated_at = now;
-  await writeFile(logPath, `${JSON.stringify(log, null, 2)}\n`);
-  return { logPath, updated: true };
-}
-
-async function updateExecutionLogFromArtifacts({ artifactDir, manifestPath, outputPath, shardDir, visualAuditPath }) {
+async function updateExecutionLogFromArtifacts({ manifestPath, outputPath, shardDir, visualAuditPath }) {
   const logPath = join(shardDir, executionLogFile);
   const log = await maybeReadJson(logPath);
   if (!log || !Array.isArray(log.shards)) {
@@ -245,43 +153,6 @@ async function updateExecutionLogFromArtifacts({ artifactDir, manifestPath, outp
   log.updated_at = now;
   await writeFile(logPath, `${JSON.stringify(log, null, 2)}\n`);
   return { logPath, updated: true };
-}
-
-function validateMergedItems({ allowMissing, itemsWithSource, photos }) {
-  const errors = [];
-  const photoIds = new Set(photos.map((photo) => photo.photo_id).filter(Boolean));
-  const seen = new Map();
-
-  for (const { item, sourcePath } of itemsWithSource) {
-    if (!isPlainObject(item)) {
-      errors.push(`${sourcePath}: each shard proposal item must be an object`);
-      continue;
-    }
-    if (typeof item.photo_id !== "string" || !item.photo_id.trim()) {
-      errors.push(`${sourcePath}: each shard proposal item requires photo_id`);
-      continue;
-    }
-    if (!photoIds.has(item.photo_id)) {
-      errors.push(`${item.photo_id}: photo_id is not in this AI run (${sourcePath})`);
-    }
-    if (seen.has(item.photo_id)) {
-      errors.push(`${item.photo_id}: duplicate shard proposal item in ${seen.get(item.photo_id)} and ${sourcePath}`);
-    }
-    seen.set(item.photo_id, sourcePath);
-  }
-
-  if (!allowMissing) {
-    const missing = [...photoIds].filter((photoId) => !seen.has(photoId));
-    if (missing.length > 0) {
-      const sample = missing.slice(0, 20).join(", ");
-      const suffix = missing.length > 20 ? ", ..." : "";
-      errors.push(`missing proposals for ${missing.length} photo(s): ${sample}${suffix}`);
-    }
-  }
-
-  if (errors.length > 0) {
-    throw new Error(errors.join("\n"));
-  }
 }
 
 export async function mergeAiShards(options) {
@@ -321,7 +192,6 @@ export async function mergeAiShards(options) {
   });
   const mergedProposal = JSON.parse(await readFile(outputPath, "utf8"));
   const executionLog = await updateExecutionLogFromArtifacts({
-    artifactDir,
     manifestPath: artifactManifestPath,
     outputPath,
     shardDir,

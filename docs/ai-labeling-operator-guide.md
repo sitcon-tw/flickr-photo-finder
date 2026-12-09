@@ -175,7 +175,7 @@ pnpm ai:shard:log -- --run-dir tmp/ai-runs/<run-id> --shard 03 --agent-name code
 pnpm ai:shard:log -- --run-dir tmp/ai-runs/<run-id> --shard 03 --reasoning-effort <medium|xhigh|unknown> --mark-completed --validate-status passed --add-repair
 ```
 
-這個紀錄只描述操作歷程，不會驗證 proposal 或修改正式 run。`ai:shard:merge` 會再把每個 output 的 item count、sha256 與 merged proposal hash 補回 execution log。
+這個紀錄描述操作歷程。`ai:shard:merge` 會記錄各分片的逐張 artifact 數量，以及合併後的 proposal、visual audit 與 artifact manifest 的 SHA-256。驗證時請使用紀錄中的檔案路徑，預設都在 shard 工作目錄。`--write-run` 會改寫 run 根目錄那份 manifest 的輸出路徑，因此兩份 manifest 的雜湊值可能不同。
 
 #### Codex eval / bulk labeling 紀錄 checklist
 

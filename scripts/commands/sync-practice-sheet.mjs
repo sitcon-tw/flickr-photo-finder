@@ -165,6 +165,7 @@ async function createPracticeSpreadsheet(sheets) {
         `Could not create the remote practice spreadsheet: ${explainGoogleSheetsError(error)}`,
         "Create a blank Google Sheet with a Drive-capable account, share it with the service account as Editor, then set googleSheets.practiceSpreadsheetId or pass --spreadsheet-id.",
       ].join(" "),
+      { cause: error },
     );
   }
 }

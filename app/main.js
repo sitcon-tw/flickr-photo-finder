@@ -1,5 +1,4 @@
 import {
-  hasActiveFilters,
   hasTrackedResultState,
   resultCountBucket,
   resultsEventParams,
@@ -93,7 +92,6 @@ let renderTimer = 0;
 let autoLoadMoreFrame = 0;
 let projectConfig = {};
 let optionLabelMaps = new Map();
-let searchTokensForField = () => [];
 let filterControlEventsBound = false;
 let activePreviewPhoto = null;
 let previewTrigger = null;
@@ -923,7 +921,6 @@ function render({ resetPage = false, preservePage = false, preserveScroll = fals
     elements,
     controls,
     photoTitle,
-    finderLink,
     labelFor,
     toggleCandidate,
     openPreview,
@@ -1058,7 +1055,6 @@ async function loadData() {
   applyProjectConfig(loadedData.projectConfig);
   photoSchema = loadedData.photoSchema;
   optionLabelMaps = loadedData.optionLabelMaps;
-  searchTokensForField = loadedData.searchTokensForField;
   albums = loadedData.albums;
   photos = loadedData.photos;
   sourceIndex = createSourceIndex(photos, albums);

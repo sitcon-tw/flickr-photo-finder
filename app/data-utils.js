@@ -1,6 +1,11 @@
+/**
+ * @param {string} text
+ * @returns {string[][]}
+ */
 export function parseCsv(text) {
   const rows = [];
   let field = "";
+  /** @type {string[]} */
   let row = [];
   let inQuotes = false;
 
@@ -50,6 +55,7 @@ export function parseCsv(text) {
   return rows;
 }
 
+/** @param {unknown} value */
 export function parseList(value) {
   return String(value ?? "")
     .split(";")
@@ -57,6 +63,7 @@ export function parseList(value) {
     .filter(Boolean);
 }
 
+/** @param {unknown} value */
 export function csvEscape(value) {
   const text = String(value ?? "");
   if (/[",\r\n]/.test(text)) {
@@ -65,6 +72,10 @@ export function csvEscape(value) {
   return text;
 }
 
+/**
+ * @param {readonly string[]} headers
+ * @param {Readonly<Record<string, unknown>>} record
+ */
 export function toCsvLine(headers, record) {
   return headers.map((header) => csvEscape(record[header] ?? "")).join(",");
 }

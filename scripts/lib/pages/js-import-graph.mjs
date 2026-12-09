@@ -12,7 +12,7 @@ async function assertImportFile(path) {
     fileStat = await stat(path);
   } catch (error) {
     if (error.code === "ENOENT") {
-      throw new Error(`Missing imported module: ${path}`);
+      throw new Error(`Missing imported module: ${path}`, { cause: error });
     }
     throw error;
   }

@@ -56,7 +56,7 @@ async function fetchApiAlbumPhotoUrls({ albumId, fetchImpl, html, ownerPath }) {
 
   const photoIds = [];
   let page = 1;
-  let pages = 1;
+  let pages;
   let total = 0;
 
   do {

@@ -6,7 +6,7 @@ function readProjectConfig() {
   try {
     return JSON.parse(readFileSync(configUrl, "utf8"));
   } catch (error) {
-    throw new Error(`Could not read config/project.json: ${error.message}`);
+    throw new Error(`Could not read config/project.json: ${error.message}`, { cause: error });
   }
 }
 

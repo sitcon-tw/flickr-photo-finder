@@ -57,6 +57,6 @@ export async function readSheetRecords({
   try {
     return rowsToRecords(rows, expectedHeaders);
   } catch (error) {
-    throw new Error(`${sheetName} ${error.message}`);
+    throw new Error(`${sheetName} ${error.message}`, { cause: error });
   }
 }

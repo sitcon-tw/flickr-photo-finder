@@ -593,7 +593,7 @@ async function readAiRunId(runDir) {
 }
 
 async function runBulkAiLabeling() {
-  let runDir = "";
+  let runDir;
   if (await askYesNo("已經有 AI run 目錄？", true)) {
     runDir = await ask("AI run 目錄，例如 tmp/ai-runs/RUN_ID");
   } else {

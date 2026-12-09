@@ -201,7 +201,7 @@ function validateAnalyticsParams(errors, registry, ga4Dimensions) {
 }
 
 async function validateGeneratedConfig(errors, registry) {
-  let generatedText = "";
+  let generatedText;
   try {
     generatedText = await readFile(paths.generatedConfig, "utf8");
   } catch {
