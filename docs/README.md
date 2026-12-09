@@ -198,7 +198,7 @@ flowchart TD
 本節只列日常入口與能力分組，不維護逐項 command inventory。可執行 script 名稱以 `package.json` 的 `scripts` 為準；CLI 使用方式以各 command 的 `--help` 為準。新增、改名或移除 command 時，請執行 `pnpm docs:check` 與 `pnpm command:smoke`，避免文件中的指令名稱和實際 package script 漂移。
 
 - 日常操作主線：`pnpm workflow` 會先說明完整資料流，再引導 Flickr 相片同步、AI prepare/review/report、大型 AI 分片流程、Sheets 維護與公開搜尋前端 artifact build/check。`pnpm eval` 是模型品質、prompt、taxonomy、跨活動樣本與 `visual_description` 搜尋增益評估入口，不是一般照片整理主線。
-- 無 credential 健康檢查：`pnpm project:check` 是本機與 CI 的主要 gate，涵蓋 language/docs/shared-value governance、JavaScript syntax、command smoke、Apps Script generated config、data validation、AI fixture validation、finder tests、Pages build/check。手機篩選 UI 變更另跑 `pnpm finder:mobile-filter-smoke`。
+- 本機與 CI 使用 `pnpm project:check` 執行無 credential 的健康檢查，涵蓋 language/docs/shared-value governance、JavaScript 語法、ESLint、共用 CSV 模組型別、command smoke、Apps Script generated config、data validation、AI fixture validation、finder tests 與 Pages build/check。手機篩選 UI 變更另跑 `pnpm finder:mobile-filter-smoke`。
 - 文件與治理檢查：`pnpm docs:check` 檢查本機 Markdown link、docs index 覆蓋與文件中的 package script reference 是否存在；`pnpm language:check` 檢查含糊版本或狀態詞與台灣繁中技術詞彙；`pnpm shared-values:check` 檢查跨介面 registry；`pnpm command:smoke` 檢查無 credential 的 `--help` path。
 - 公開前端：本機預覽用 `pnpm finder:dev`、fixture 模式用 `pnpm finder:dev:fixture`、正式匯出快取模式用 `pnpm finder:dev:export`；部署 artifact 用 `pnpm finder:build` 與 `pnpm finder:check`；前端純邏輯回歸用 `pnpm finder:test`。
 - Sheets 與資料品質：公開讀取檢查用 `pnpm sheets:check`；正式工作快取用 `pnpm sheets:export`；正式資料健康度用 `pnpm sheets:report`；初始化、header 遷移、欄位值遷移、taxonomy、使用說明、練習表與 intake/AI 回寫流程都從 `docs/sheets-sync-workflow.md` 選正確 dry-run/write 路徑。

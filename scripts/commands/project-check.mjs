@@ -35,6 +35,12 @@ const checks = [
     next: "Fix the syntax error in the reported file, then rerun pnpm project:check.",
   },
   {
+    name: "JavaScript lint",
+    command: "pnpm",
+    args: ["lint"],
+    next: "Fix the reported ESLint diagnostics, then rerun pnpm lint.",
+  },
+  {
     name: "Shared JavaScript types",
     command: "pnpm",
     args: ["typecheck"],

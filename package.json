@@ -10,6 +10,7 @@
     "workflow": "node scripts/workflows/workflow.mjs",
     "eval": "node scripts/workflows/eval-workflow.mjs",
     "project:check": "node scripts/commands/project-check.mjs",
+    "lint": "eslint --max-warnings 0 app apps-script scripts tests \"*.config.mjs\"",
     "typecheck": "tsc --project tsconfig.json",
     "command:smoke": "node scripts/commands/smoke-commands.mjs",
     "docs:check": "node scripts/commands/check-docs-governance.mjs",
@@ -83,6 +84,11 @@
     "googleapis": "^190.0.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   }
 }

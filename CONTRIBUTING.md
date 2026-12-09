@@ -11,16 +11,20 @@
 
 ## 開發前檢查
 
-請使用 pnpm，不要使用 npm 或 yarn。
+使用與 CI 相同的 Node.js 24，以及 [package.json](package.json) 指定的 pnpm 版本。
 
 ```bash
-pnpm data:validate
-pnpm eval:validate-fixtures
-pnpm finder:build
-pnpm finder:check
+pnpm install --frozen-lockfile
+pnpm project:check
 ```
 
 如果只改文件，可以視情況只跑和變更相關的檢查。
+
+### JavaScript 規則與格式
+
+`pnpm lint` 會對 Finder、Apps Script、Node.js 工具、測試與根目錄的 `*.config.mjs` 執行 ESLint 建議規則。CI 透過 `pnpm project:check` 執行相同檢查。規則與各執行環境的全域名稱在 [eslint.config.mjs](eslint.config.mjs) 維護。Apps Script 跨檔共用全域名稱，該目錄略過未定義名稱檢查，並只檢查區域變數是否使用。自動產生的 `GeneratedConfig.js` 由產生器比對內容。
+
+Prettier 負責排版，換行寬度在 [.prettierrc.json](.prettierrc.json) 設定。調整規則時可用 `pnpm exec prettier --check app/data-utils.js` 檢查單一檔案，再執行 `pnpm lint`。工具產生且需逐字比對的檔案列在 [.prettierignore](.prettierignore)。
 
 ### 漸進導入 JavaScript 型別檢查
 
