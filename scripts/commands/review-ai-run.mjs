@@ -62,7 +62,6 @@ const lowSceneScopeCoverageThreshold = 0.5;
 const urgentSceneScopeCoverageThreshold = 0.25;
 const lowSceneDensityThreshold = 1;
 const highSceneDensityThreshold = 2.5;
-const runTagConcentrationThreshold = 0.4;
 const scopeTagConcentrationThreshold = 0.8;
 const peopleCountSpikeValues = new Set([3, 4, 5, 6, 7, 8, 9, 10]);
 const peopleCountSpikeThreshold = 0.15;

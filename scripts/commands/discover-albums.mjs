@@ -196,7 +196,7 @@ async function fetchApiAlbums({ html, ownerPath }) {
 
   const albums = [];
   let page = 1;
-  let pages = 1;
+  let pages;
 
   do {
     const endpoint = new URL("https://api.flickr.com/services/rest/");

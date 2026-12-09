@@ -104,7 +104,6 @@ export function renderCandidates({
   elements,
   controls,
   photoTitle,
-  finderLink,
   labelFor,
   toggleCandidate,
   openPreview,

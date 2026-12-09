@@ -453,7 +453,7 @@ async function reuseCachedImage(photo, imagesDir, imageSize, imageCache) {
     }
   }
 
-  let downloadUrl = "";
+  let downloadUrl;
   try {
     downloadUrl = await resolveImageDownloadUrl(photo, imageSize);
   } catch {

@@ -334,7 +334,7 @@ function parseMarkdownTableLine(line) {
 }
 
 async function readReviewFocus(summaryPath) {
-  let text = "";
+  let text;
   try {
     text = await readFile(summaryPath, "utf8");
   } catch {
