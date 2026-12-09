@@ -22,6 +22,12 @@ pnpm finder:check
 
 如果只改文件，可以視情況只跑和變更相關的檢查。
 
+### 漸進導入 JavaScript 型別檢查
+
+執行 `pnpm typecheck` 可檢查 Finder 與 CLI 共用的 CSV 解析與輸出函式。它也是 `pnpm project:check` 的一環。第一階段在 [data-utils.js](app/data-utils.js) 以 JSDoc 描述輸入與回傳值，並檢查 CLI 的轉匯出入口。TypeScript 只用於開發時檢查，Pages 直接執行原有 JavaScript。
+
+受檢查的呼叫端若執行 `parseCsv(42)`，或把單一字串當成 `toCsvLine` 的表頭陣列，編譯器會指出傳錯參數的位置。要擴大覆蓋時，逐一選擇有呼叫端與測試的共用模組，將路徑加入 [tsconfig.json](tsconfig.json) 的 `files`。CSV 表頭由資料決定，目前以字串表示。若要檢查特定照片欄位，再評估由 [photo-schema.json](data/photo-schema.json) 產生宣告所需的產生與同步檢查成本。
+
 ## 資料與 credential 邊界
 
 - 不要 commit `credentials.json`、OAuth token、AI API key、`.clasp.json` 或 `tmp/` 內的工作產物。

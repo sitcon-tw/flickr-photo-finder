@@ -10,6 +10,7 @@
     "workflow": "node scripts/workflows/workflow.mjs",
     "eval": "node scripts/workflows/eval-workflow.mjs",
     "project:check": "node scripts/commands/project-check.mjs",
+    "typecheck": "tsc --project tsconfig.json",
     "command:smoke": "node scripts/commands/smoke-commands.mjs",
     "docs:check": "node scripts/commands/check-docs-governance.mjs",
     "language:check": "node scripts/commands/check-language-governance.mjs",
@@ -80,5 +81,8 @@
   "dependencies": {
     "@inquirer/prompts": "^8.8.1",
     "googleapis": "^190.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
   }
 }

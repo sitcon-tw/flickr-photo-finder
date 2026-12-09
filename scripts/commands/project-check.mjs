@@ -35,6 +35,12 @@ const checks = [
     next: "Fix the syntax error in the reported file, then rerun pnpm project:check.",
   },
   {
+    name: "Shared JavaScript types",
+    command: "pnpm",
+    args: ["typecheck"],
+    next: "Check the reported JavaScript and its JSDoc types, then rerun pnpm typecheck.",
+  },
+  {
     name: "Command help smoke",
     command: "pnpm",
     args: ["command:smoke"],
