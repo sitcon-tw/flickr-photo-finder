@@ -26,6 +26,18 @@ pnpm project:check
 
 Prettier 負責排版，換行寬度在 [.prettierrc.json](.prettierrc.json) 設定。調整規則時可用 `pnpm exec prettier --check app/data-utils.js` 檢查單一檔案，再執行 `pnpm lint`。工具產生且需逐字比對的檔案列在 [.prettierignore](.prettierignore)。
 
+### 提交前檢查
+
+安裝開發依賴時，pnpm 會透過 Husky 啟用 [.husky](.husky) 的 hooks。已裝好依賴的工作樹可執行 `pnpm prepare` 重新啟用。`git add` 後可用 `git hook run pre-commit` 執行與提交時相同的檢查。檢查直接讀取 Git 暫存內容，工作樹裡的編輯可繼續保留。ESLint 檢查 JavaScript，Prettier 檢查 JavaScript 與 CSS。檔案範圍與執行順序由 [lint-staged.config.mjs](lint-staged.config.mjs) 管理。
+
+Prettier 會檢查暫存版本的整份檔案。首次修改尚未排版的舊檔時，可能也需要整理其他行。可用 `pnpm exec prettier --write <檔案>` 排版工作樹的檔案，用 `git diff` 檢視後，以 `git add -p` 選取本次修改與必要的格式調整，再用 `git diff --cached` 確認。
+
+若檢查期間另有編輯觸發 `--fail-on-changes`，請先檢視暫存區與工作樹，再重新提交。若 lint-staged 提示有 `git add -N` 的檔案，可將該檔案正式暫存，或用 `git restore --staged -- <檔案>` 保留工作檔並取消預先登記。
+
+提交標題使用 Conventional Commits，例如 `fix(finder): preserve selection after sorting`。合併分支時可保留 Git 預設訊息，或沿用專案的 `merge: integrate …` 格式。內文和尾註可依段落書寫，較長的合併理由可由閱讀工具折行。commit-msg hook 與 PR 的 CI 共用 [commitlint.config.mjs](commitlint.config.mjs)。CI 依 PR 的目標分支檢查這次帶入的 commits，變更目標分支時也會重新檢查。
+
+緊急修補可用 `HUSKY=0 git commit -m "fix(finder): restore photo loading"` 略過該次本機 hooks。送出 PR 前可補跑 `pnpm project:check`。若目標分支是 `master`，可用 `pnpm exec commitlint --from origin/master --to HEAD` 檢查這個分支的提交訊息。
+
 ### 漸進導入 JavaScript 型別檢查
 
 執行 `pnpm typecheck` 可檢查 Finder 與 CLI 共用的 CSV 解析與輸出函式。它也是 `pnpm project:check` 的一環。第一階段在 [data-utils.js](app/data-utils.js) 以 JSDoc 描述輸入與回傳值，並檢查 CLI 的轉匯出入口。TypeScript 只用於開發時檢查，Pages 直接執行原有 JavaScript。
