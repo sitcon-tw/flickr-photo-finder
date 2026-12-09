@@ -130,7 +130,7 @@ async function readJson(path) {
   try {
     return JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
-    throw new Error(`Could not read ${path}: ${error.message}`);
+    throw new Error(`Could not read ${path}: ${error.message}`, { cause: error });
   }
 }
 

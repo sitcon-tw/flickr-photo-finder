@@ -65,7 +65,7 @@ async function assertReadableFile(path, guidance) {
       throw new Error(`${path} is not a file`);
     }
   } catch (error) {
-    throw new Error(`${path} is not readable. ${guidance}`);
+    throw new Error(`${path} is not readable. ${guidance}`, { cause: error });
   }
 }
 

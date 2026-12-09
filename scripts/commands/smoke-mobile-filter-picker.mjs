@@ -152,7 +152,7 @@ async function launchChrome(debugPort) {
   } catch (error) {
     const chromeOutput = [stdout.trim(), stderr.trim()].filter(Boolean).join("\n").slice(-3000);
     const outputHint = chromeOutput ? ` Chrome output:\n${chromeOutput}` : "";
-    throw new Error(`Timed out waiting for ${chromeCommand}. Set CHROME_BIN if Chrome is installed at a different path. ${error.message}.${outputHint}`);
+    throw new Error(`Timed out waiting for ${chromeCommand}. Set CHROME_BIN if Chrome is installed at a different path. ${error.message}.${outputHint}`, { cause: error });
   }
   return chrome;
 }

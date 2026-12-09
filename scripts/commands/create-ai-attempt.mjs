@@ -119,7 +119,7 @@ async function readJson(path) {
   try {
     return JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
-    throw new Error(`Could not read ${path}: ${error.message}`);
+    throw new Error(`Could not read ${path}: ${error.message}`, { cause: error });
   }
 }
 
@@ -209,7 +209,7 @@ async function prepareImages(sourceDir, attemptDir, options) {
       await hardlinkTree(sourceImagesDir, attemptImagesDir);
       return "hardlink";
     } catch (error) {
-      throw new Error(`Could not link images; rerun with --copy-images to copy them instead: ${error.message}`);
+      throw new Error(`Could not link images; rerun with --copy-images to copy them instead: ${error.message}`, { cause: error });
     }
   }
 }
