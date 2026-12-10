@@ -1,5 +1,6 @@
 import { createSheetsService, explainGoogleSheetsError, quoteSheetName } from "../lib/sheets/google-sheets-client.mjs";
 import { headersMatch, normalizeSheetRow, readSheetRows } from "../lib/sheets/sheets-records.mjs";
+import { sheetWriteValue } from "../lib/sheets/sheets-format.mjs";
 import { googleSheetsSpreadsheetId } from "../lib/core/project-config.mjs";
 import { getTableHeaders, getTableSchema } from "../lib/core/photo-schema.mjs";
 import { parseSemicolonList } from "../lib/core/csv-utils.mjs";
@@ -171,7 +172,7 @@ function buildPlan(rows, options, context) {
       current,
       idField,
       idValue: String(row[idIndex] ?? ""),
-      proposed: migrated.value,
+      proposed: sheetWriteValue(sheet, field, migrated.value),
       range: `${quoteSheetName(sheet)}!${targetColumn}${rowIndex + 1}`,
       rowNumber: rowIndex + 1,
     });
@@ -184,11 +185,15 @@ function printPlan(changes, options, context) {
   const mode = context.fieldSchema.multi_value ? "semicolon-list" : "scalar";
   console.log(`Spreadsheet: ${options.spreadsheetId}`);
   console.log(`Mode: ${options.write ? "write" : "dry-run"}`);
-  console.log(`- ${options.sheet}.${options.field}: ${changes.length} row(s) will replace "${options.from}" with "${options.to}" (${mode}).`);
+  console.log(
+    `- ${options.sheet}.${options.field}: ${changes.length} row(s) will replace "${options.from}" with "${options.to}" (${mode}).`,
+  );
 
   const preview = changes.slice(0, 40);
   for (const change of preview) {
-    console.log(`  row ${change.rowNumber} ${change.idField}=${change.idValue || "(blank)"}: ${change.current} -> ${change.proposed}`);
+    console.log(
+      `  row ${change.rowNumber} ${change.idField}=${change.idValue || "(blank)"}: ${change.current} -> ${change.proposed}`,
+    );
   }
   if (changes.length > preview.length) {
     console.log(`  ... ${changes.length - preview.length} more row(s)`);
@@ -220,10 +225,10 @@ async function verifyChanges(sheets, options, changes, context) {
 
   for (const change of changes) {
     const row = normalizeSheetRow(rows[change.rowNumber - 1] ?? [], context.headers.length);
-    const value = String(row[targetIndex] ?? "");
+    const value = row[targetIndex] ?? "";
     const stillHasOldValue = context.fieldSchema.multi_value
       ? parseSemicolonList(value).includes(options.from)
-      : value === options.from;
+      : String(value) === options.from;
 
     if (stillHasOldValue) {
       remainingOldValueRows.push(change.rowNumber);
@@ -238,7 +243,9 @@ async function verifyChanges(sheets, options, changes, context) {
   }
 
   if (remainingOldValueRows.length > 0) {
-    throw new Error(`${options.sheet}.${options.field} still contains "${options.from}" on row(s): ${remainingOldValueRows.join(", ")}`);
+    throw new Error(
+      `${options.sheet}.${options.field} still contains "${options.from}" on row(s): ${remainingOldValueRows.join(", ")}`,
+    );
   }
 
   if (mismatchedRows.length > 0) {

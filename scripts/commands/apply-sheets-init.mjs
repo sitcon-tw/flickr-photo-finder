@@ -1,9 +1,7 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { parseCsv } from "../lib/core/csv-utils.mjs";
 import { createSheetsService, explainGoogleSheetsError, quoteSheetName } from "../lib/sheets/google-sheets-client.mjs";
 import { googleSheetsSpreadsheetId } from "../lib/core/project-config.mjs";
-import { expectedSheetHeaders, fixedSheetNames } from "../lib/sheets/sheets-format.mjs";
+import { expectedSheetHeaders } from "../lib/sheets/sheets-format.mjs";
+import { headersMatch, readInputSheets, readSheetRows, verifyWrittenSheets } from "../lib/sheets/sheets-records.mjs";
 
 const defaultInputDir = "tmp/sheets-init";
 
@@ -65,10 +63,6 @@ function parseArgs(argv) {
   return options;
 }
 
-function headersMatch(actual, expected) {
-  return actual.length === expected.length && expected.every((header, index) => actual[index] === header);
-}
-
 function classifyRows(rows, expectedHeaders) {
   if (rows.length === 0) {
     return {
@@ -110,31 +104,6 @@ function hasOverwriteRisk(status) {
   return status === "has_data" || status === "header_mismatch";
 }
 
-async function readInputSheets(inputDir) {
-  const sheets = [];
-  for (const sheetName of fixedSheetNames) {
-    const path = join(inputDir, `${sheetName}.csv`);
-    const rows = parseCsv(await readFile(path, "utf8"));
-    const expectedHeaders = expectedSheetHeaders[sheetName];
-
-    if (rows.length === 0) {
-      throw new Error(`${path} is empty`);
-    }
-
-    if (!headersMatch(rows[0], expectedHeaders)) {
-      throw new Error(`${path} headers do not match expected ${sheetName} headers`);
-    }
-
-    sheets.push({
-      dataRows: rows.length - 1,
-      path,
-      rows,
-      sheetName,
-    });
-  }
-  return sheets;
-}
-
 async function fetchSpreadsheet(sheets, spreadsheetId) {
   const response = await sheets.spreadsheets.get({
     spreadsheetId,
@@ -150,14 +119,6 @@ async function fetchSpreadsheet(sheets, spreadsheetId) {
       },
     ]),
   );
-}
-
-async function readExistingRows(sheets, spreadsheetId, sheetName) {
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: `${quoteSheetName(sheetName)}!A:ZZ`,
-  });
-  return response.data.values ?? [];
 }
 
 async function buildPlan(sheets, spreadsheetId, inputSheets) {
@@ -177,7 +138,7 @@ async function buildPlan(sheets, spreadsheetId, inputSheets) {
       continue;
     }
 
-    const existingRows = await readExistingRows(sheets, spreadsheetId, inputSheet.sheetName);
+    const existingRows = await readSheetRows(sheets, spreadsheetId, inputSheet.sheetName);
     const existing = classifyRows(existingRows, expectedSheetHeaders[inputSheet.sheetName]);
     plan.push({
       ...inputSheet,
@@ -239,20 +200,6 @@ async function writeSheetValues(sheets, spreadsheetId, plan) {
   }
 }
 
-async function verifyWrittenSheets(sheets, spreadsheetId, inputSheets) {
-  const failures = [];
-  for (const inputSheet of inputSheets) {
-    const rows = await readExistingRows(sheets, spreadsheetId, inputSheet.sheetName);
-    if (rows.length !== inputSheet.rows.length || !headersMatch(rows[0] ?? [], inputSheet.rows[0])) {
-      failures.push(inputSheet.sheetName);
-    }
-  }
-
-  if (failures.length > 0) {
-    throw new Error(`write verification failed for: ${failures.join(", ")}`);
-  }
-}
-
 async function main() {
   const options = parseArgs(process.argv);
   if (options.help) {
@@ -270,7 +217,9 @@ async function main() {
   printPlan(plan, options);
 
   if (blocked.length > 0) {
-    throw new Error(`refusing to write because overwrite risk was detected in: ${blocked.map((item) => item.sheetName).join(", ")}`);
+    throw new Error(
+      `refusing to write because overwrite risk was detected in: ${blocked.map((item) => item.sheetName).join(", ")}`,
+    );
   }
 
   if (!options.write) {

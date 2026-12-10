@@ -1,12 +1,20 @@
 import { albumHeaders, importBatchHeaders, photoHeaders } from "../core/photo-schema.mjs";
 
-export const fixedSheetNames = [
-  "photos",
-  "albums",
-  "import_batches",
-  "taxonomy",
-  "sponsorship_items",
-];
+export const albumPhotoCountColumn = albumHeaders.indexOf("photo_count");
+
+export function sheetWriteValue(sheetName, field, value) {
+  const text = String(value ?? "");
+  if (sheetName !== "albums" || field !== "photo_count") return text;
+  if (text === "") return null;
+
+  const count = Number(text);
+  if (!Number.isSafeInteger(count) || count < 0 || String(count) !== text) {
+    throw new Error(`albums.photo_count must be a non-negative integer representable in Sheets, got "${text}"`);
+  }
+  return count;
+}
+
+export const fixedSheetNames = ["photos", "albums", "import_batches", "taxonomy", "sponsorship_items"];
 
 export const taxonomyHeaders = ["taxonomy_key", "value", "label_zh", "order"];
 

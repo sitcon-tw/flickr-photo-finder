@@ -101,6 +101,8 @@ SITCON Flickr 相簿清單與處理紀錄。這張表應由工具盤點 SITCON F
 
 欄位應以 `data/photo-schema.json` 的 `albums.fields` 為準。相簿列順序是跨相簿 canonical group 的排序來源；工具盤點時應優先填入 `album_id`、`album_url`、`album_title` 與可取得的 `photo_count`，同步時以 Flickr API 本次回報更新 `photo_count`；`event_name`、`event_year`、`last_processed_at` 與 `notes` 可由後續流程補上。
 
+`photo_count` 以數值儲存，`0` 表示已確認沒有照片，數量未知時留空。
+
 ### import_batches
 
 同步批次紀錄。這張表用來讓技術志工與 agent 回頭理解某次相簿掃描與套用發生了什麼。

@@ -2,7 +2,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseCsv } from "../lib/core/csv-utils.mjs";
-import { createSheetsService, explainGoogleSheetsError, quoteSheetName } from "../lib/sheets/google-sheets-client.mjs";
+import { createSheetsService, explainGoogleSheetsError } from "../lib/sheets/google-sheets-client.mjs";
+import { albumPhotoCountColumn, sheetWriteValue } from "../lib/sheets/sheets-format.mjs";
+import { headersMatch, readSheetRows } from "../lib/sheets/sheets-records.mjs";
 import { googleSheetsSpreadsheetId } from "../lib/core/project-config.mjs";
 import { albumHeaders, importBatchHeaders, photoHeaders } from "../lib/core/photo-schema.mjs";
 import { photoStateSha256 } from "../lib/flickr/photo-reconciliation.mjs";
@@ -72,10 +74,6 @@ function parseArgs(argv) {
   return options;
 }
 
-function headersMatch(actual, expected) {
-  return actual.length === expected.length && expected.every((header, index) => actual[index] === header);
-}
-
 async function readCsvData(path, expectedHeaders) {
   const rows = parseCsv(await readFile(path, "utf8"));
   if (rows.length === 0) {
@@ -129,12 +127,8 @@ async function readRunArtifacts(runDir) {
   };
 }
 
-async function readSheetRows(sheets, spreadsheetId, sheetName, expectedHeaders) {
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: `${quoteSheetName(sheetName)}!A:ZZ`,
-  });
-  const rows = response.data.values ?? [];
+async function readCheckedRows(sheets, spreadsheetId, sheetName, expectedHeaders) {
+  const rows = await readSheetRows(sheets, spreadsheetId, sheetName);
   if (rows.length === 0) {
     throw new Error(`${sheetName} is empty; expected a header row`);
   }
@@ -159,14 +153,19 @@ function collectColumnValues(rows, headers, headerName) {
   if (index < 0) {
     throw new Error(`Missing ${headerName} header`);
   }
-  return new Set(rows.slice(1).map((row) => row[index] ?? "").filter(Boolean));
+  return new Set(
+    rows
+      .slice(1)
+      .map((row) => row[index] ?? "")
+      .filter(Boolean),
+  );
 }
 
 export async function buildPlan(sheets, spreadsheetId, artifacts) {
   const [photosRows, albumsRows, importBatchRows] = await Promise.all([
-    readSheetRows(sheets, spreadsheetId, "photos", photoHeaders),
-    readSheetRows(sheets, spreadsheetId, "albums", albumHeaders),
-    readSheetRows(sheets, spreadsheetId, "import_batches", importBatchHeaders),
+    readCheckedRows(sheets, spreadsheetId, "photos", photoHeaders),
+    readCheckedRows(sheets, spreadsheetId, "albums", albumHeaders),
+    readCheckedRows(sheets, spreadsheetId, "import_batches", importBatchHeaders),
   ]);
 
   const photoRecords = photosRows.slice(1).map((row) => toRecord(photoHeaders, row));
@@ -197,15 +196,12 @@ export async function buildPlan(sheets, spreadsheetId, artifacts) {
   if (duplicateBatchIds.length > 0) {
     blockers.push(`duplicate batch_id: ${duplicateBatchIds.join(", ")}`);
   }
-  const expectedPhotoIds = [
-    ...currentPhotoIds.filter((photoId) => !deletedPhotoIds.has(photoId)),
-    ...newPhotoIds,
-  ];
+  const expectedPhotoIds = [...currentPhotoIds.filter((photoId) => !deletedPhotoIds.has(photoId)), ...newPhotoIds];
   const desiredPhotoIdSet = new Set(desiredPhotoIds);
   if (
-    desiredPhotoIdSet.size !== desiredPhotoIds.length
-    || desiredPhotoIds.length !== expectedPhotoIds.length
-    || expectedPhotoIds.some((photoId) => !desiredPhotoIdSet.has(photoId))
+    desiredPhotoIdSet.size !== desiredPhotoIds.length ||
+    desiredPhotoIds.length !== expectedPhotoIds.length ||
+    expectedPhotoIds.some((photoId) => !desiredPhotoIdSet.has(photoId))
   ) {
     blockers.push("reconciliation desired photo IDs do not match current rows plus additions and deletions");
   }
@@ -218,7 +214,7 @@ export async function buildPlan(sheets, spreadsheetId, artifacts) {
     .map((album) => ({
       albumId: album.album_id,
       lastProcessedAt: album.last_processed_at,
-      photoCount: album.photo_count,
+      photoCount: sheetWriteValue("albums", "photo_count", album.photo_count),
       rowNumber: findRowById(albumsRows, albumHeaders, "album_id", album.album_id),
     }));
   const albumIdColumn = photoHeaders.indexOf("album_ids");
@@ -236,15 +232,17 @@ export async function buildPlan(sheets, spreadsheetId, artifacts) {
   const expectedPhotoRecords = [
     ...photoRecords
       .filter((photo) => !deletedPhotoIds.has(photo.photo_id))
-      .map((photo) => albumIdsByPhotoId.has(photo.photo_id)
-        ? { ...photo, album_ids: albumIdsByPhotoId.get(photo.photo_id) }
-        : photo),
+      .map((photo) =>
+        albumIdsByPhotoId.has(photo.photo_id) ? { ...photo, album_ids: albumIdsByPhotoId.get(photo.photo_id) } : photo,
+      ),
     ...artifacts.photoRows.map((row) => toRecord(photoHeaders, row)),
   ];
 
   return {
     albumIdColumn,
-    albumRowsToAppend: newAlbumRecords.map((album) => albumHeaders.map((header) => album[header] ?? "")),
+    albumRowsToAppend: newAlbumRecords.map((album) =>
+      albumHeaders.map((header) => sheetWriteValue("albums", header, album[header])),
+    ),
     albumIdsBeforeSort: currentAlbumIds.concat(newAlbumRecords.map((album) => album.album_id)),
     albumUpdates,
     blockers,
@@ -277,6 +275,8 @@ function printPlan(plan, { write }) {
 }
 
 function cell(value) {
+  if (value === null) return {};
+  if (typeof value === "number") return { userEnteredValue: { numberValue: value } };
   return { userEnteredValue: { stringValue: String(value ?? "") } };
 }
 
@@ -284,13 +284,15 @@ function appendCells(sheetId, rows) {
   if (rows.length === 0) {
     return [];
   }
-  return [{
-    appendCells: {
-      fields: "userEnteredValue",
-      rows: rows.map((row) => ({ values: row.map(cell) })),
-      sheetId,
+  return [
+    {
+      appendCells: {
+        fields: "userEnteredValue",
+        rows: rows.map((row) => ({ values: row.map(cell) })),
+        sheetId,
+      },
     },
-  }];
+  ];
 }
 
 function updateCell(sheetId, rowIndex, columnIndex, value) {
@@ -384,10 +386,9 @@ async function sheetIds(sheets, spreadsheetId) {
     spreadsheetId,
     fields: "sheets.properties(sheetId,title)",
   });
-  return Object.fromEntries((response.data.sheets ?? []).map((sheet) => [
-    sheet.properties?.title,
-    sheet.properties?.sheetId,
-  ]));
+  return Object.fromEntries(
+    (response.data.sheets ?? []).map((sheet) => [sheet.properties?.title, sheet.properties?.sheetId]),
+  );
 }
 
 export function buildSheetRequests(plan, ids) {
@@ -401,26 +402,29 @@ export function buildSheetRequests(plan, ids) {
   for (const update of plan.photoAlbumIdUpdates) {
     requests.push(updateCell(ids.photos, update.rowNumber - 1, plan.albumIdColumn, update.albumIds));
   }
-  requests.push(...sortRowsRequests({
-    columnCount: photoHeaders.length,
-    currentIds: plan.photoIdsBeforeSort,
-    desiredIds: plan.desiredPhotoIds,
-    sheetId: ids.photos,
-  }));
+  requests.push(
+    ...sortRowsRequests({
+      columnCount: photoHeaders.length,
+      currentIds: plan.photoIdsBeforeSort,
+      desiredIds: plan.desiredPhotoIds,
+      sheetId: ids.photos,
+    }),
+  );
 
   requests.push(...appendCells(ids.albums, plan.albumRowsToAppend));
-  const photoCountColumn = albumHeaders.indexOf("photo_count");
   const lastProcessedColumn = albumHeaders.indexOf("last_processed_at");
   for (const update of plan.albumUpdates) {
-    requests.push(updateCell(ids.albums, update.rowNumber - 1, photoCountColumn, update.photoCount));
+    requests.push(updateCell(ids.albums, update.rowNumber - 1, albumPhotoCountColumn, update.photoCount));
     requests.push(updateCell(ids.albums, update.rowNumber - 1, lastProcessedColumn, update.lastProcessedAt));
   }
-  requests.push(...sortRowsRequests({
-    columnCount: albumHeaders.length,
-    currentIds: plan.albumIdsBeforeSort,
-    desiredIds: plan.desiredAlbumIds,
-    sheetId: ids.albums,
-  }));
+  requests.push(
+    ...sortRowsRequests({
+      columnCount: albumHeaders.length,
+      currentIds: plan.albumIdsBeforeSort,
+      desiredIds: plan.desiredAlbumIds,
+      sheetId: ids.albums,
+    }),
+  );
   requests.push(...appendCells(ids.import_batches, plan.importBatchRowsToAppend));
   return requests;
 }
@@ -448,11 +452,11 @@ export function assertPhotoRowsMatchExpected(actualPhotoRecords, expectedPhotoRe
   }
 }
 
-async function verifyApplied(sheets, spreadsheetId, artifacts, plan) {
+export async function verifyApplied(sheets, spreadsheetId, artifacts, plan) {
   const [photosRows, albumsRows, importBatchRows] = await Promise.all([
-    readSheetRows(sheets, spreadsheetId, "photos", photoHeaders),
-    readSheetRows(sheets, spreadsheetId, "albums", albumHeaders),
-    readSheetRows(sheets, spreadsheetId, "import_batches", importBatchHeaders),
+    readCheckedRows(sheets, spreadsheetId, "photos", photoHeaders),
+    readCheckedRows(sheets, spreadsheetId, "albums", albumHeaders),
+    readCheckedRows(sheets, spreadsheetId, "import_batches", importBatchHeaders),
   ]);
 
   const photoRecords = photosRows.slice(1).map((row) => toRecord(photoHeaders, row));
@@ -474,12 +478,18 @@ async function verifyApplied(sheets, spreadsheetId, artifacts, plan) {
   if (actualAlbumIds.join(",") !== plan.desiredAlbumIds.join(",")) {
     throw new Error("write verification failed; albums are not in Flickr catalog order");
   }
-  const photoCountColumn = albumHeaders.indexOf("photo_count");
   const lastProcessedColumn = albumHeaders.indexOf("last_processed_at");
   for (const album of artifacts.albumRecords) {
     const rowNumber = findRowById(albumsRows, albumHeaders, "album_id", album.album_id);
     const row = albumsRows[rowNumber - 1] ?? [];
-    if ((row[photoCountColumn] ?? "") !== album.photo_count || (row[lastProcessedColumn] ?? "") !== album.last_processed_at) {
+    const expectedCount = sheetWriteValue("albums", "photo_count", album.photo_count) ?? "";
+    const actualCount = row[albumPhotoCountColumn] ?? "";
+    if (actualCount !== expectedCount) {
+      throw new Error(
+        `write verification failed; album ${album.album_id} photo_count expected ${JSON.stringify(expectedCount)}, got ${JSON.stringify(actualCount)}`,
+      );
+    }
+    if ((row[lastProcessedColumn] ?? "") !== album.last_processed_at) {
       throw new Error(`write verification failed; album ${album.album_id} was not updated`);
     }
   }

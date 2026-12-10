@@ -113,7 +113,14 @@ async function readReconciliation(path) {
   if (!["album", "catalog"].includes(reconciliation.scope)) {
     throw new Error(`${path} has invalid scope`);
   }
-  for (const field of ["album_order", "album_photos", "desired_photo_ids", "membership_updates", "deleted_photo_ids", "new_photo_ids"]) {
+  for (const field of [
+    "album_order",
+    "album_photos",
+    "desired_photo_ids",
+    "membership_updates",
+    "deleted_photo_ids",
+    "new_photo_ids",
+  ]) {
     if (!Array.isArray(reconciliation[field])) {
       throw new Error(`${path} ${field} should be an array`);
     }
@@ -134,7 +141,7 @@ function toRecord(headers, row) {
 }
 
 function assertNumberEquals(label, actual, expected) {
-  if (Number(actual) !== Number(expected)) {
+  if (actual == null || actual === "" || Number(actual) !== Number(expected)) {
     throw new Error(`${label} expected ${expected}, got ${actual}`);
   }
 }
@@ -192,7 +199,11 @@ export async function validateIntakeRun(runDir, { validateCsv = true } = {}) {
     throw new Error(`photos-to-append photo IDs do not match reconciliation.new_photo_ids`);
   }
   assertNumberEquals("summary.new_photo_count", summary.new_photo_count, photoRows.length);
-  assertNumberEquals("summary.membership_update_count", summary.membership_update_count, reconciliation.counts.membership_updated);
+  assertNumberEquals(
+    "summary.membership_update_count",
+    summary.membership_update_count,
+    reconciliation.counts.membership_updated,
+  );
   assertNumberEquals("summary.deleted_photo_count", summary.deleted_photo_count, reconciliation.counts.deleted);
   assertNumberEquals("summary.reordered_photo_count", summary.reordered_photo_count, reconciliation.counts.reordered);
 

@@ -1,13 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { parseCsv } from "../lib/core/csv-utils.mjs";
-import {
-  googleSheetsPracticeSpreadsheetId,
-  googleSheetsSpreadsheetId,
-} from "../lib/core/project-config.mjs";
+import { googleSheetsPracticeSpreadsheetId, googleSheetsSpreadsheetId } from "../lib/core/project-config.mjs";
 import { createSheetsService, explainGoogleSheetsError, quoteSheetName } from "../lib/sheets/google-sheets-client.mjs";
-import { expectedSheetHeaders, fixedSheetNames } from "../lib/sheets/sheets-format.mjs";
+import { readInputSheets, readSheetRows, verifyWrittenSheets } from "../lib/sheets/sheets-records.mjs";
 
 const defaultSourceDir = "tmp/sheets-export";
 const defaultWorkDir = "tmp/sheets-practice";
@@ -87,7 +81,9 @@ function parseArgs(argv) {
       throw new Error("--create requires --write because it creates a remote Google Sheets file");
     }
     if (!options.spreadsheetId && !options.create) {
-      throw new Error("Set googleSheets.practiceSpreadsheetId in config/project.json, pass --spreadsheet-id, or use --create --write");
+      throw new Error(
+        "Set googleSheets.practiceSpreadsheetId in config/project.json, pass --spreadsheet-id, or use --create --write",
+      );
     }
     if (options.spreadsheetId && googleSheetsSpreadsheetId && options.spreadsheetId === googleSheetsSpreadsheetId) {
       throw new Error("Refusing to target the formal spreadsheet as the practice spreadsheet");
@@ -110,32 +106,6 @@ function runNode(args, options = {}) {
   if (result.status !== 0) {
     throw new Error(`${process.execPath} ${args.join(" ")} failed with status ${result.status}`);
   }
-}
-
-function headersMatch(actual, expected) {
-  return actual.length === expected.length && expected.every((header, index) => actual[index] === header);
-}
-
-async function readInputSheets(inputDir) {
-  const sheets = [];
-  for (const sheetName of fixedSheetNames) {
-    const path = join(inputDir, `${sheetName}.csv`);
-    const rows = parseCsv(await readFile(path, "utf8"));
-    const expectedHeaders = expectedSheetHeaders[sheetName];
-    if (rows.length === 0) {
-      throw new Error(`${path} is empty`);
-    }
-    if (!headersMatch(rows[0], expectedHeaders)) {
-      throw new Error(`${path} headers do not match expected ${sheetName} headers`);
-    }
-    sheets.push({
-      dataRows: rows.length - 1,
-      path,
-      rows,
-      sheetName,
-    });
-  }
-  return sheets;
 }
 
 async function createPracticeSpreadsheet(sheets) {
@@ -186,20 +156,12 @@ async function fetchSpreadsheet(sheets, spreadsheetId) {
   );
 }
 
-async function readRows(sheets, spreadsheetId, sheetName) {
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: `${quoteSheetName(sheetName)}!A:ZZ`,
-  });
-  return response.data.values ?? [];
-}
-
 async function buildPlan(sheets, spreadsheetId, inputSheets) {
   const existingSheets = await fetchSpreadsheet(sheets, spreadsheetId);
   const plan = [];
   for (const inputSheet of inputSheets) {
     const existingSheet = existingSheets.get(inputSheet.sheetName);
-    const existingRows = existingSheet ? await readRows(sheets, spreadsheetId, inputSheet.sheetName) : [];
+    const existingRows = existingSheet ? await readSheetRows(sheets, spreadsheetId, inputSheet.sheetName) : [];
     plan.push({
       ...inputSheet,
       action: existingSheet ? "replace" : "create_and_write",
@@ -256,19 +218,6 @@ async function clearAndWriteSheets(sheets, spreadsheetId, plan) {
   }
 }
 
-async function verifySheets(sheets, spreadsheetId, inputSheets) {
-  const failures = [];
-  for (const inputSheet of inputSheets) {
-    const rows = await readRows(sheets, spreadsheetId, inputSheet.sheetName);
-    if (rows.length !== inputSheet.rows.length || !headersMatch(rows[0] ?? [], inputSheet.rows[0])) {
-      failures.push(inputSheet.sheetName);
-    }
-  }
-  if (failures.length > 0) {
-    throw new Error(`practice spreadsheet verification failed for: ${failures.join(", ")}`);
-  }
-}
-
 function buildPracticeCsvs(options) {
   runNode([
     "scripts/commands/build-practice-sheet.mjs",
@@ -282,13 +231,7 @@ function buildPracticeCsvs(options) {
 }
 
 function syncPracticeGuide({ spreadsheetId, write }) {
-  const args = [
-    "scripts/commands/sync-sheets-guide.mjs",
-    "--target",
-    "practice",
-    "--spreadsheet-id",
-    spreadsheetId,
-  ];
+  const args = ["scripts/commands/sync-sheets-guide.mjs", "--target", "practice", "--spreadsheet-id", spreadsheetId];
   if (write) {
     args.push("--write");
   }
@@ -306,10 +249,7 @@ async function main() {
   const inputSheets = await readInputSheets(options.workDir);
   const sheets = await createSheetsService({
     scopes: options.create
-      ? [
-          "https://www.googleapis.com/auth/spreadsheets",
-          "https://www.googleapis.com/auth/drive.file",
-        ]
+      ? ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive.file"]
       : undefined,
   });
   const spreadsheetId = options.spreadsheetId || (await createPracticeSpreadsheet(sheets));
@@ -326,7 +266,7 @@ async function main() {
 
   await createMissingSheets(sheets, spreadsheetId, plan);
   await clearAndWriteSheets(sheets, spreadsheetId, plan);
-  await verifySheets(sheets, spreadsheetId, inputSheets);
+  await verifyWrittenSheets(sheets, spreadsheetId, inputSheets);
   syncPracticeGuide({ spreadsheetId, write: true });
   console.log("Practice spreadsheet updated and verified.");
   if (!googleSheetsPracticeSpreadsheetId) {
