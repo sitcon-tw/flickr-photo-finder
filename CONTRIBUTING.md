@@ -11,7 +11,7 @@
 
 ## 開發前檢查
 
-使用與 CI 相同的 Node.js 24，以及 [package.json](package.json) 指定的 pnpm 版本。
+使用與 CI 相同的 Node.js 26，以及 [package.json](package.json) 指定的 pnpm 版本。
 
 ```bash
 pnpm install --frozen-lockfile
