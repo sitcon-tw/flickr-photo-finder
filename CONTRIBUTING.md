@@ -24,13 +24,13 @@ pnpm project:check
 
 `pnpm lint` 會對 Finder、Apps Script、Node.js 工具、測試與根目錄的 `*.config.mjs` 執行 ESLint 建議規則。CI 透過 `pnpm project:check` 執行相同檢查。規則與各執行環境的全域名稱在 [eslint.config.mjs](eslint.config.mjs) 維護。Apps Script 跨檔共用全域名稱，該目錄略過未定義名稱檢查，並只檢查區域變數是否使用。自動產生的 `GeneratedConfig.js` 由產生器比對內容。
 
-Prettier 負責排版，換行寬度在 [.prettierrc.json](.prettierrc.json) 設定。調整規則時可用 `pnpm exec prettier --check app/data-utils.js` 檢查單一檔案，再執行 `pnpm lint`。工具產生且需逐字比對的檔案列在 [.prettierignore](.prettierignore)。
+Prettier 負責排版，換行寬度在 [.prettierrc.json](.prettierrc.json) 設定。本機與 CI 的 `pnpm project:check` 都會執行 `pnpm format:check`，檢查全專案的 `.js`、`.mjs` 與 `.css` 檔案。工具產生且需逐字比對的檔案列在 [.prettierignore](.prettierignore)。
 
 ### 提交前檢查
 
 安裝開發依賴時，pnpm 會透過 Husky 啟用 [.husky](.husky) 的 hooks。已裝好依賴的工作樹可執行 `pnpm prepare` 重新啟用。`git add` 後可用 `git hook run pre-commit` 執行與提交時相同的檢查。檢查直接讀取 Git 暫存內容，工作樹裡的編輯可繼續保留。ESLint 檢查 JavaScript，Prettier 檢查 JavaScript 與 CSS。檔案範圍與執行順序由 [lint-staged.config.mjs](lint-staged.config.mjs) 管理。
 
-Prettier 會檢查暫存版本的整份檔案。首次修改尚未排版的舊檔時，可能也需要整理其他行。可用 `pnpm exec prettier --write <檔案>` 排版工作樹的檔案，用 `git diff` 檢視後，以 `git add -p` 選取本次修改與必要的格式調整，再用 `git diff --cached` 確認。
+Prettier 會檢查暫存版本的整份檔案。可用 `pnpm exec prettier --write <檔案>` 排版指定檔案，再用 `git diff` 確認變更。追查程式碼歷史時，可用 `git blame --ignore-revs-file .git-blame-ignore-revs -- <檔案>` 略過整批排版的提交。
 
 若檢查期間另有編輯觸發 `--fail-on-changes`，請先檢視暫存區與工作樹，再重新提交。若 lint-staged 提示有 `git add -N` 的檔案，可將該檔案正式暫存，或用 `git restore --staged -- <檔案>` 保留工作檔並取消預先登記。
 

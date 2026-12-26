@@ -35,6 +35,12 @@ const checks = [
     next: "Fix the syntax error in the reported file, then rerun pnpm project:check.",
   },
   {
+    name: "JavaScript and CSS formatting",
+    command: "pnpm",
+    args: ["format:check"],
+    next: "Run pnpm exec prettier --write <file> for the reported files, then rerun pnpm format:check.",
+  },
+  {
     name: "JavaScript lint",
     command: "pnpm",
     args: ["lint"],

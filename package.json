@@ -12,6 +12,7 @@
     "eval": "node scripts/workflows/eval-workflow.mjs",
     "project:check": "node scripts/commands/project-check.mjs",
     "lint": "eslint --max-warnings 0 app apps-script scripts tests \"*.config.mjs\"",
+    "format:check": "prettier --check \"**/*.{js,mjs,css}\"",
     "typecheck": "tsc --project tsconfig.json",
     "command:smoke": "node scripts/commands/smoke-commands.mjs",
     "docs:check": "node scripts/commands/check-docs-governance.mjs",
