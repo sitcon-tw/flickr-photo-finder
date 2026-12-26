@@ -294,11 +294,25 @@ async function waitForPageCondition(client, expression, label) {
   throw new Error(`Timed out waiting for ${label}`);
 }
 
+const resultsRendered = `document.querySelector('#resultSummary')?.textContent.includes('/')`;
+
 async function waitForPageReady(client) {
+  await waitForPageCondition(client, resultsRendered, "finder data to render");
+}
+
+async function reloadAndWaitForPageReady(client) {
+  const previousOrigin = await evaluate(client, "performance.timeOrigin");
+  await client.call("Page.reload");
+  // Results can render before DOMContentLoaded initializes the appearance button.
   await waitForPageCondition(
     client,
-    `document.querySelector('#resultSummary')?.textContent.includes('/')`,
-    "finder data to render",
+    `
+      performance.timeOrigin !== ${previousOrigin} &&
+      performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd > 0 &&
+      document.body?.dataset.loadState === 'ready' &&
+      ${resultsRendered}
+    `,
+    "the reloaded document to finish DOMContentLoaded and render finder data",
   );
 }
 
@@ -365,8 +379,7 @@ async function checkAppearance(client) {
   await assertAppearance(client, "dark");
   await chooseAppearance(client, "light");
   await assertAppearance(client, "light");
-  await client.call("Page.reload");
-  await waitForPageReady(client);
+  await reloadAndWaitForPageReady(client);
   const restored = await assertAppearance(client, "light");
   if (restored.preference !== "light") throw new Error("Manual appearance did not survive reload");
   await client.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
@@ -430,8 +443,7 @@ async function checkAppearance(client) {
     source:
       "Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable for smoke test'); } });",
   });
-  await client.call("Page.reload");
-  await waitForPageReady(client);
+  await reloadAndWaitForPageReady(client);
   await assertAppearance(client, "light");
   await chooseAppearance(client, "dark");
   await assertAppearance(client, "dark");
