@@ -9,21 +9,9 @@ const PHOTO_FINDER_SCHEMA_META_HEADERS = [
   "notes",
 ];
 const PHOTO_FINDER_SCHEMA_SYNCED_BY = "Apps Script menu";
-const PHOTO_FINDER_PUBLIC_READ_FIELDS = [
-  "curation_status",
-  "public_use_status",
-  "priority_level",
-  "collections",
-];
+const PHOTO_FINDER_PUBLIC_READ_FIELDS = ["curation_status", "public_use_status", "priority_level", "collections"];
 const PHOTO_FINDER_VALIDATION_REPORT_SHEET_NAME = "validation_report";
-const PHOTO_FINDER_VALIDATION_REPORT_HEADERS = [
-  "checked_at",
-  "target",
-  "status",
-  "row",
-  "field",
-  "message",
-];
+const PHOTO_FINDER_VALIDATION_REPORT_HEADERS = ["checked_at", "target", "status", "row", "field", "message"];
 const PHOTO_FINDER_LEGACY_TAXONOMY_HEADERS = ["taxonomy_key", "value", "order"];
 const PHOTO_FINDER_REVIEW_PANEL_BUFFER_BEFORE = 10;
 const PHOTO_FINDER_REVIEW_PANEL_BUFFER_AFTER = 10;
@@ -69,11 +57,13 @@ function getReviewWebAppListFields_() {
 }
 
 function getReviewWebAppFilterFields_() {
-  return getInterfaceRegistry_().appsScript?.reviewWebApp?.filterFields || [
-    "curation_status",
-    "public_use_status",
-    "recommended_uses",
-    "scene_tags",
-    "sponsorship_items",
-  ];
+  return (
+    getInterfaceRegistry_().appsScript?.reviewWebApp?.filterFields || [
+      "curation_status",
+      "public_use_status",
+      "recommended_uses",
+      "scene_tags",
+      "sponsorship_items",
+    ]
+  );
 }

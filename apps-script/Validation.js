@@ -71,11 +71,13 @@ function validatePublicSensitiveContent_(values, rowNumber) {
     rules.forEach((rule) => {
       const pattern = new RegExp(rule.pattern, rule.flags || "");
       if (pattern.test(value)) {
-        warnings.push(formatWarning_(
-          rowNumber,
-          fieldName,
-          `${fieldName} 是公開欄位，含有 ${rule.label_zh}，請確認是否應移除或改寫。`,
-        ));
+        warnings.push(
+          formatWarning_(
+            rowNumber,
+            fieldName,
+            `${fieldName} 是公開欄位，含有 ${rule.label_zh}，請確認是否應移除或改寫。`,
+          ),
+        );
       }
     });
   });
@@ -101,7 +103,13 @@ function validateFieldValue_(field, value, rowNumber) {
   if (field.multiValue) {
     const duplicateValues = findDuplicateValues_(splitList_(value));
     if (duplicateValues.length > 0) {
-      errors.push(formatError_(rowNumber, field.name, `${validationMessage_("duplicateListPrefix")}${duplicateValues.join("、")}`));
+      errors.push(
+        formatError_(
+          rowNumber,
+          field.name,
+          `${validationMessage_("duplicateListPrefix")}${duplicateValues.join("、")}`,
+        ),
+      );
     }
   }
   if (field.taxonomyKey) {
@@ -149,11 +157,7 @@ function findDuplicateValues_(values) {
 }
 
 function escapeHtml_(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function normalizeText_(value) {
@@ -212,19 +216,22 @@ function writeValidationReport_(target, issues) {
   }
 
   const checkedAt = new Date().toISOString();
-  const rows = issues.length > 0
-    ? issues.map((issue) => [
-        checkedAt,
-        target,
-        isWarningIssue_(issue) ? "warning" : "failed",
-        issue.rowNumber || "",
-        issue.fieldName || "",
-        issue.message || formatValidationError_(issue),
-      ])
-    : [[checkedAt, target, "passed", "", "", "檢查通過"]];
+  const rows =
+    issues.length > 0
+      ? issues.map((issue) => [
+          checkedAt,
+          target,
+          isWarningIssue_(issue) ? "warning" : "failed",
+          issue.rowNumber || "",
+          issue.fieldName || "",
+          issue.message || formatValidationError_(issue),
+        ])
+      : [[checkedAt, target, "passed", "", "", "檢查通過"]];
 
   sheet.clearContents();
-  sheet.getRange(1, 1, 1, PHOTO_FINDER_VALIDATION_REPORT_HEADERS.length).setValues([PHOTO_FINDER_VALIDATION_REPORT_HEADERS]);
+  sheet
+    .getRange(1, 1, 1, PHOTO_FINDER_VALIDATION_REPORT_HEADERS.length)
+    .setValues([PHOTO_FINDER_VALIDATION_REPORT_HEADERS]);
   sheet.getRange(2, 1, rows.length, PHOTO_FINDER_VALIDATION_REPORT_HEADERS.length).setValues(rows);
   sheet.setFrozenRows(1);
   sheet.autoResizeColumns(1, PHOTO_FINDER_VALIDATION_REPORT_HEADERS.length);

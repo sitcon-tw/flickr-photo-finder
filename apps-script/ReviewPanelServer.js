@@ -136,16 +136,21 @@ function rowToRecord_(row) {
 function getReviewPanelFields_() {
   const config = getConfig_();
   const fieldNames = getReviewPanelFieldNames_();
-  const fields = fieldNames.length > 0
-    ? fieldNames.map((fieldName) => config.fields.find((field) => field.name === fieldName)).filter(Boolean)
-    : config.fields;
+  const fields =
+    fieldNames.length > 0
+      ? fieldNames.map((fieldName) => config.fields.find((field) => field.name === fieldName)).filter(Boolean)
+      : config.fields;
   return fields.map((field) => ({
     descriptionZh: field.descriptionZh || "",
     labelZh: field.labelZh || field.name,
     multiValue: Boolean(field.multiValue),
     name: field.name,
     optionLabels: getOptionLabelsForField_(field.name),
-    options: field.taxonomyKey ? config.taxonomy[field.taxonomyKey] || [] : field.type === "boolean" ? ["true", "false"] : [],
+    options: field.taxonomyKey
+      ? config.taxonomy[field.taxonomyKey] || []
+      : field.type === "boolean"
+        ? ["true", "false"]
+        : [],
     readOnly: ["photo_id", "photo_url", "image_preview_url"].includes(field.name),
     required: Boolean(field.required),
     taxonomyKey: field.taxonomyKey || "",

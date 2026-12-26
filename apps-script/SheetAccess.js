@@ -14,7 +14,8 @@ function readAllPhotoRows_(sheet) {
   if (lastRow <= 1) {
     return [];
   }
-  return sheet.getRange(2, 1, lastRow - 1, getConfig_().headers.length)
+  return sheet
+    .getRange(2, 1, lastRow - 1, getConfig_().headers.length)
     .getDisplayValues()
     .map((row, index) => ({
       row,
@@ -64,12 +65,16 @@ function assertPhotosHeader_(sheet) {
   const visibleActualHeaders = actualHeaders.filter((value) => value !== "");
 
   if (visibleActualHeaders.length !== expectedHeaders.length) {
-    throw new Error(`photos header 欄位數不一致：目前 ${visibleActualHeaders.length} 欄，預期 ${expectedHeaders.length} 欄。`);
+    throw new Error(
+      `photos header 欄位數不一致：目前 ${visibleActualHeaders.length} 欄，預期 ${expectedHeaders.length} 欄。`,
+    );
   }
 
   expectedHeaders.forEach((expected, index) => {
     if (actualHeaders[index] !== expected) {
-      throw new Error(`photos header 第 ${index + 1} 欄不一致：目前 "${actualHeaders[index] || "(空白)"}"，預期 "${expected}"。`);
+      throw new Error(
+        `photos header 第 ${index + 1} 欄不一致：目前 "${actualHeaders[index] || "(空白)"}"，預期 "${expected}"。`,
+      );
     }
   });
 }
@@ -123,10 +128,7 @@ function syncTaxonomySheet_() {
     assertWritableTaxonomyHeader_(sheet, headers);
   }
 
-  const values = [
-    headers,
-    ...rows.map((row) => headers.map((header) => normalizeText_(row[header]))),
-  ];
+  const values = [headers, ...rows.map((row) => headers.map((header) => normalizeText_(row[header])))];
 
   sheet.clearContents();
   sheet.getRange(1, 1, values.length, headers.length).setValues(values);
@@ -148,12 +150,21 @@ function assertWritableTaxonomyHeader_(sheet, expectedHeaders) {
     return;
   }
 
-  const actualHeaders = sheet.getRange(1, 1, 1, width).getValues()[0].map(normalizeText_).filter((value) => value !== "");
-  if (arrayEquals_(actualHeaders, expectedHeaders) || arrayEquals_(actualHeaders, PHOTO_FINDER_LEGACY_TAXONOMY_HEADERS)) {
+  const actualHeaders = sheet
+    .getRange(1, 1, 1, width)
+    .getValues()[0]
+    .map(normalizeText_)
+    .filter((value) => value !== "");
+  if (
+    arrayEquals_(actualHeaders, expectedHeaders) ||
+    arrayEquals_(actualHeaders, PHOTO_FINDER_LEGACY_TAXONOMY_HEADERS)
+  ) {
     return;
   }
 
-  throw new Error(`${getConfig_().taxonomySheetName} header 不符合 repo schema，拒絕覆寫：${actualHeaders.join(",") || "(空白)"}`);
+  throw new Error(
+    `${getConfig_().taxonomySheetName} header 不符合 repo schema，拒絕覆寫：${actualHeaders.join(",") || "(空白)"}`,
+  );
 }
 
 function countBlankTaxonomyLabels_(sheet, headers) {
@@ -214,17 +225,13 @@ function readSchemaMeta_(sheet) {
 }
 
 function missingSchemaMetaFields_(meta) {
-  return PHOTO_FINDER_SCHEMA_META_HEADERS
-    .filter((header) => header !== "notes")
-    .filter((header) => isBlank_(meta[header]));
+  return PHOTO_FINDER_SCHEMA_META_HEADERS.filter((header) => header !== "notes").filter((header) =>
+    isBlank_(meta[header]),
+  );
 }
 
 function buildFieldNote_(field, taxonomyValues) {
-  const lines = [
-    field.labelZh,
-    field.descriptionZh,
-    field.required ? "必填欄位。" : "可留空。",
-  ];
+  const lines = [field.labelZh, field.descriptionZh, field.required ? "必填欄位。" : "可留空。"];
   if (field.multiValue) {
     lines.push("多值請用分號 ; 分隔。");
   }

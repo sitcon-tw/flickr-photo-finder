@@ -97,7 +97,9 @@ function matchesQuery_(photo, query) {
     photo.sponsorship_items,
     photo.visual_description,
     photo.curation_notes,
-  ].join(" ").toLowerCase();
+  ]
+    .join(" ")
+    .toLowerCase();
   return text.includes(query);
 }
 
