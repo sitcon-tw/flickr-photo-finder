@@ -55,9 +55,7 @@ export async function readAlbumCatalog(path = albumsPath) {
     return [];
   }
 
-  return rows.map((row) =>
-    Object.fromEntries(albumHeaders.map((header, index) => [header, row[index] ?? ""])),
-  );
+  return rows.map((row) => Object.fromEntries(albumHeaders.map((header, index) => [header, row[index] ?? ""])));
 }
 
 export async function resolveAlbumInput(input, path = albumsPath) {

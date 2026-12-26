@@ -25,13 +25,9 @@ export const albumHeaders = getTableHeaders("albums");
 export const importBatchTableSchema = getTableSchema("import_batches");
 export const importBatchHeaders = getTableHeaders("import_batches");
 
-export const requiredFields = photoFields
-  .filter((field) => field.required)
-  .map((field) => field.name);
+export const requiredFields = photoFields.filter((field) => field.required).map((field) => field.name);
 
-export const listFields = photoFields
-  .filter((field) => field.multi_value)
-  .map((field) => field.name);
+export const listFields = photoFields.filter((field) => field.multi_value).map((field) => field.name);
 
 export const controlledListFields = photoFields
   .filter((field) => field.multi_value && field.taxonomy_key)
@@ -51,11 +47,7 @@ export const aiOptionalFields = aiFieldLayers.ai_optional_fields ?? [];
 export const humanOnlyFields = aiFieldLayers.human_only_fields ?? [];
 export const aiValueConstraints = photoTableSchema.ai_value_constraints ?? {};
 
-export const allowedAiFields = [
-  ...aiBaselineFields,
-  ...aiRecallFields,
-  ...aiOptionalFields,
-];
+export const allowedAiFields = [...aiBaselineFields, ...aiRecallFields, ...aiOptionalFields];
 
 export const allowedAiFieldSet = new Set(allowedAiFields);
 export const humanOnlyFieldSet = new Set(humanOnlyFields);

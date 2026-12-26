@@ -24,16 +24,10 @@ export function taxonomyRows(taxonomy) {
 }
 
 export function taxonomySheetValues(taxonomy) {
-  return [
-    taxonomyHeaders,
-    ...taxonomyRows(taxonomy).map((row) => taxonomyHeaders.map((header) => row[header] ?? "")),
-  ];
+  return [taxonomyHeaders, ...taxonomyRows(taxonomy).map((row) => taxonomyHeaders.map((header) => row[header] ?? ""))];
 }
 
 export function taxonomyToCsv(taxonomy) {
   const rows = taxonomyRows(taxonomy);
-  return `${[
-    taxonomyHeaders.join(","),
-    ...rows.map((row) => toCsvLine(taxonomyHeaders, row)),
-  ].join("\n")}\n`;
+  return `${[taxonomyHeaders.join(","), ...rows.map((row) => toCsvLine(taxonomyHeaders, row))].join("\n")}\n`;
 }

@@ -1,11 +1,6 @@
 import { access, readFile, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import {
-  addTokenUsage,
-  computeTokenDelta,
-  defaultCodexHome,
-  getCodexTokenSnapshot,
-} from "./codex-session-usage.mjs";
+import { addTokenUsage, computeTokenDelta, defaultCodexHome, getCodexTokenSnapshot } from "./codex-session-usage.mjs";
 
 export const codexMetricsFile = "codex-execution-metrics.json";
 
@@ -57,7 +52,9 @@ export function summarizeCodexMetrics(metrics) {
   }
   const byRole = {};
   for (const role of ["parent", "worker", "other"]) {
-    byRole[role] = addTokenUsage(tokenCompleted.filter((phase) => phase.role === role).map((phase) => phase.usage_delta));
+    byRole[role] = addTokenUsage(
+      tokenCompleted.filter((phase) => phase.role === role).map((phase) => phase.usage_delta),
+    );
   }
   return {
     by_role: byRole,

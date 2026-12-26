@@ -35,15 +35,11 @@ export function extractAlbumPhotoUrls(html, ownerPath) {
     }
   }
 
-  return photoIds.map((photoId) =>
-    normalizeFlickrPhotoUrl(`https://www.flickr.com/photos/${ownerPath}/${photoId}`),
-  );
+  return photoIds.map((photoId) => normalizeFlickrPhotoUrl(`https://www.flickr.com/photos/${ownerPath}/${photoId}`));
 }
 
 function toPhotoUrls(photoIds, ownerPath) {
-  return photoIds.map((photoId) =>
-    normalizeFlickrPhotoUrl(`https://www.flickr.com/photos/${ownerPath}/${photoId}`),
-  );
+  return photoIds.map((photoId) => normalizeFlickrPhotoUrl(`https://www.flickr.com/photos/${ownerPath}/${photoId}`));
 }
 
 async function fetchApiAlbumPhotoUrls({ albumId, fetchImpl, html, ownerPath }) {
@@ -140,7 +136,7 @@ export async function fetchAlbumPhotoUrls({
     throw new Error("fetchAlbumPhotoUrls requires ownerPath");
   }
 
-  const sourceHtml = html || await fetchAlbumHtml(albumUrl, fetchImpl);
+  const sourceHtml = html || (await fetchAlbumHtml(albumUrl, fetchImpl));
 
   try {
     const apiResult = await fetchApiAlbumPhotoUrls({ albumId, fetchImpl, html: sourceHtml, ownerPath });

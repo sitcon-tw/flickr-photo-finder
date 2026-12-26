@@ -86,9 +86,7 @@ export async function findCodexSessionFiles(sessionId, options = {}) {
   const codexHome = resolve(options.codexHome || defaultCodexHome());
   const sessionsRoot = join(codexHome, "sessions");
   const files = await listJsonlFiles(sessionsRoot);
-  return files
-    .filter((path) => basename(path).includes(sessionId))
-    .sort();
+  return files.filter((path) => basename(path).includes(sessionId)).sort();
 }
 
 function snapshotFromLine({ line, lineNumber, path }) {
@@ -155,10 +153,12 @@ export function selectTokenSnapshot(snapshots, options = {}) {
   if (before) {
     return before;
   }
-  return snapshots.find((snapshot) => {
-    const time = snapshotTime(snapshot);
-    return time !== null && time >= target;
-  }) ?? snapshots[0];
+  return (
+    snapshots.find((snapshot) => {
+      const time = snapshotTime(snapshot);
+      return time !== null && time >= target;
+    }) ?? snapshots[0]
+  );
 }
 
 export async function loadCodexSessionSnapshots(sessionId, options = {}) {
@@ -171,7 +171,7 @@ export async function loadCodexSessionSnapshots(sessionId, options = {}) {
   }
   const snapshots = [];
   for (const path of files) {
-    snapshots.push(...await readCodexTokenSnapshots(path));
+    snapshots.push(...(await readCodexTokenSnapshots(path)));
   }
   snapshots.sort((left, right) => {
     const leftTime = snapshotTime(left) ?? 0;

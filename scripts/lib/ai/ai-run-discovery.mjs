@@ -56,9 +56,7 @@ async function inspectAiRun(dir) {
 
   const proposals = await readJsonIfExists(join(dir, proposalFile));
   const hasReviewSummary = await pathExists(join(dir, reviewSummaryFile));
-  const photoCount = Array.isArray(photos)
-    ? photos.length
-    : Number(manifest.selected_photo_count ?? 0);
+  const photoCount = Array.isArray(photos) ? photos.length : Number(manifest.selected_photo_count ?? 0);
   const attemptLabel = formatAttemptLabel(attempt);
 
   return {
@@ -118,11 +116,9 @@ export function formatAiRunChoice(run) {
     run.hasProposals ? "proposals" : "no proposals",
     run.hasReviewSummary ? "reviewed" : "not reviewed",
   ].join(", ");
-  const details = [
-    `${run.photoCount} photos`,
-    run.imageSize,
-    run.baseRunId ? `base ${run.baseRunId}` : "",
-  ].filter(Boolean).join(" | ");
+  const details = [`${run.photoCount} photos`, run.imageSize, run.baseRunId ? `base ${run.baseRunId}` : ""]
+    .filter(Boolean)
+    .join(" | ");
 
   return `${identity} - ${status}${details ? ` (${details})` : ""}`;
 }

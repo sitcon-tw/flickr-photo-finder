@@ -84,11 +84,7 @@ export async function getExistingPhotoIds(path = photosPath) {
     throw new Error(`${path} is missing photo_id header`);
   }
 
-  return new Set(
-    rows
-      .map((row) => row[photoIdIndex] ?? "")
-      .filter(Boolean),
-  );
+  return new Set(rows.map((row) => row[photoIdIndex] ?? "").filter(Boolean));
 }
 
 export function assertUniqueInputPhotoIds(normalizedPhotos) {

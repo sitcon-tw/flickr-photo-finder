@@ -18,13 +18,7 @@ export function matchesQuery(album, query) {
   }
 
   const needle = query.toLocaleLowerCase("zh-TW");
-  return [
-    album.album_id,
-    album.album_title,
-    album.event_name,
-    album.event_year,
-    album.notes,
-  ]
+  return [album.album_id, album.album_title, album.event_name, album.event_year, album.notes]
     .join(" ")
     .toLocaleLowerCase("zh-TW")
     .includes(needle);
@@ -67,12 +61,7 @@ export function printAlbumTable(albums, options = {}) {
   console.log(["album_id", "photo_count", "last_processed_at", "album_title"].join("\t"));
   for (const album of rows) {
     console.log(
-      [
-        album.album_id,
-        album.photo_count,
-        album.last_processed_at,
-        truncate(album.album_title, 64),
-      ].join("\t"),
+      [album.album_id, album.photo_count, album.last_processed_at, truncate(album.album_title, 64)].join("\t"),
     );
   }
 

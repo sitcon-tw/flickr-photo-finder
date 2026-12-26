@@ -52,7 +52,10 @@ const tasks = [
     description: "驗證 intake run，dry-run 檢查套用內容，並可選擇寫入 Sheets。",
     handler: reviewIntakeRun,
     id: "review-intake",
-    inputs: ["tmp/intake-runs/<run-id>/", "dry-run 或寫入 Sheets 時需要 GOOGLE_APPLICATION_CREDENTIALS；寫入還需要編輯權限"],
+    inputs: [
+      "tmp/intake-runs/<run-id>/",
+      "dry-run 或寫入 Sheets 時需要 GOOGLE_APPLICATION_CREDENTIALS；寫入還需要編輯權限",
+    ],
     next: ["寫入成功後，photos 會反映 Flickr 相簿成員與排序；若未寫入，可保留 run artifact 稍後再套用。"],
     outputs: ["intake validation 結果", "Sheets dry-run 結果", "可選的 Sheets 寫入與驗證結果"],
     phase: "Flickr 相片同步",
@@ -62,19 +65,30 @@ const tasks = [
     description: "從正式 Sheets 的 albums 選相簿，再依 photos 建立 AI 搜尋級標記工作目錄。",
     handler: prepareAiRun,
     id: "ai-prepare",
-    inputs: ["正式 Google Sheets albums / photos", "匯出正式資料時需要 GOOGLE_APPLICATION_CREDENTIALS 與讀取權限", "Flickr 圖片 URL"],
-    next: ["把 run 目錄中的 ai-labeling-prompt.md 與工作包交給模型；direct run 先逐張寫 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 產生 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json。大型 run 先用 ai:shard:prepare / ai:shard:merge 把中間檔與 visual audits 放在 /tmp。若要做多模型或多輪品質比較，直接使用 eval:attempt。"],
+    inputs: [
+      "正式 Google Sheets albums / photos",
+      "匯出正式資料時需要 GOOGLE_APPLICATION_CREDENTIALS 與讀取權限",
+      "Flickr 圖片 URL",
+    ],
+    next: [
+      "把 run 目錄中的 ai-labeling-prompt.md 與工作包交給模型；direct run 先逐張寫 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 產生 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json。大型 run 先用 ai:shard:prepare / ai:shard:merge 把中間檔與 visual audits 放在 /tmp。若要做多模型或多輪品質比較，直接使用 eval:attempt。",
+    ],
     outputs: ["tmp/ai-runs/<run-id>/photos.json", "tmp/ai-runs/<run-id>/images/"],
     phase: "AI 標記",
     title: "準備 AI 搜尋級標記工作包",
   },
   {
-    description: "針對數百張以上的大型 AI run，準備 shard workspace、檢查分片進度、合併暫存 proposal，並產生暫存 review。",
+    description:
+      "針對數百張以上的大型 AI run，準備 shard workspace、檢查分片進度、合併暫存 proposal，並產生暫存 review。",
     handler: runBulkAiLabeling,
     id: "ai-bulk",
     inputs: ["既有或新建立的 tmp/ai-runs/<run-id>/", "大型 run 的分片輸出會放在 /tmp/ai-labeling-shards/<run-id>/"],
     next: ["所有 shard 完成且逐張 visual audit 齊全後先暫存 merge/review，人工確認後才 write-run 與 Sheets dry-run。"],
-    outputs: ["/tmp/ai-labeling-shards/<run-id>/", "/tmp/ai-review-runs/<run-id>/", "可選的 run root metadata-proposals.json"],
+    outputs: [
+      "/tmp/ai-labeling-shards/<run-id>/",
+      "/tmp/ai-review-runs/<run-id>/",
+      "可選的 run root metadata-proposals.json",
+    ],
     phase: "AI 標記",
     title: "大型 AI 標記分片流程",
   },
@@ -83,8 +97,16 @@ const tasks = [
     handler: reviewAiRun,
     id: "ai-review",
     inputs: ["tmp/ai-runs/<run-id>/metadata-proposals.json"],
-    next: ["人類看 metadata-review-summary.md、metadata-update-plan.csv、AI report 與 dry-run 結果後，再決定是否寫回 Sheets；正式 reviewed 仍在 Sheets 中完成。"],
-    outputs: ["metadata-review-summary.md", "metadata-diff.md", "metadata-update-plan.json", "metadata-update-plan.csv", "可選的 Sheets dry-run 結果"],
+    next: [
+      "人類看 metadata-review-summary.md、metadata-update-plan.csv、AI report 與 dry-run 結果後，再決定是否寫回 Sheets；正式 reviewed 仍在 Sheets 中完成。",
+    ],
+    outputs: [
+      "metadata-review-summary.md",
+      "metadata-diff.md",
+      "metadata-update-plan.json",
+      "metadata-update-plan.csv",
+      "可選的 Sheets dry-run 結果",
+    ],
     phase: "AI 標記",
     title: "檢查 AI 標記結果",
   },
@@ -229,7 +251,9 @@ function printWorkflowSummary() {
   console.log("2. 日常可同步一本 Flickr 相簿；第一次建立基線時可掃描 albums 目錄中的所有相簿。");
   console.log("3. 同步會產生 tmp/intake-runs/ 可審核 artifact，通常可直接接續驗證與 Sheets dry-run。");
   console.log("4. 從 Sheets photos 建立 tmp/ai-runs/，把 ai-labeling-prompt.md 與工作包交給模型做搜尋級標記。");
-  console.log("5. direct run 先逐張輸出 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 產生 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json；大型 run 可用 ai:shard:prepare / ai:shard:merge 先在 /tmp 分片，worker 另需逐張 visual audit，再由工具驗證後產生 diff / update plan。");
+  console.log(
+    "5. direct run 先逐張輸出 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 產生 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json；大型 run 可用 ai:shard:prepare / ai:shard:merge 先在 /tmp 分片，worker 另需逐張 visual audit，再由工具驗證後產生 diff / update plan。",
+  );
   console.log("6. AI 候選值經人類確認後才寫回 Sheets；正式 reviewed 在 Sheets 中由志工協作完成。");
 }
 
@@ -363,7 +387,9 @@ async function showWorkflowOverview() {
   console.log("主要工作目錄：");
   console.log("- tmp/sheets-export/: 從正式 Google Sheets 匯出的本機工作快取，不 commit。");
   console.log("- tmp/intake-runs/: Flickr 相簿同步的候選照片、成員/刪除/排序計畫、相簿更新、批次紀錄與摘要。");
-  console.log("- tmp/ai-runs/: AI 搜尋級標記工作包，包含 photos.json、images/、photo-artifacts/，合併後包含 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json。大型分片中間檔在 /tmp/ai-labeling-shards/。");
+  console.log(
+    "- tmp/ai-runs/: AI 搜尋級標記工作包，包含 photos.json、images/、photo-artifacts/，合併後包含 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json。大型分片中間檔在 /tmp/ai-labeling-shards/。",
+  );
   console.log("");
   console.log("常見起點：");
   console.log("- 第一次接手：選「檢查專案資料與 AI fixtures」。");
@@ -474,7 +500,7 @@ async function reviewIntakeRun(initialRunDir = "", context = {}) {
   if (!runDir) {
     throw new Error("run directory is required");
   }
-  const albumId = context.albumId || await readIntakeRunAlbumId(runDir);
+  const albumId = context.albumId || (await readIntakeRunAlbumId(runDir));
 
   if (initialRunDir) {
     console.log("");
@@ -572,7 +598,9 @@ async function prepareAiRun(context = {}) {
 
   console.log("");
   console.log("下一步：");
-  console.log(`1. 複製下方 prompt 給模型或 agent；direct run 請在 ${runDir}/photo-artifacts/ 逐張輸出，再用 pnpm ai:artifacts:merge -- --run-dir ${runDir} 合併。大型 run 請先用 ai:shard:prepare 把中間檔放在 /tmp。`);
+  console.log(
+    `1. 複製下方 prompt 給模型或 agent；direct run 請在 ${runDir}/photo-artifacts/ 逐張輸出，再用 pnpm ai:artifacts:merge -- --run-dir ${runDir} 合併。大型 run 請先用 ai:shard:prepare 把中間檔放在 /tmp。`,
+  );
   console.log(`2. 模型輸出完成後，由操作者執行：pnpm workflow -- --task ai-review，並填入 ${runDir}`);
 
   const { prompt, promptPath } = writeAiLabelingPrompt(runDir);
@@ -612,7 +640,10 @@ async function runBulkAiLabeling() {
 
   if (await askYesNo("要重新準備 shard workspace？這會清掉同 run 的舊 shard inputs/prompts/outputs", true)) {
     const maxPhotosPerShard = await ask("每個 shard 最多幾張照片", "20");
-    runPnpm("ai:shard:prepare", pnpmArgsFromOptions(["--run-dir", runDir, "--max-photos-per-shard", maxPhotosPerShard]));
+    runPnpm(
+      "ai:shard:prepare",
+      pnpmArgsFromOptions(["--run-dir", runDir, "--max-photos-per-shard", maxPhotosPerShard]),
+    );
   }
 
   console.log("");
@@ -620,7 +651,9 @@ async function runBulkAiLabeling() {
   console.log(`- shard prompts: ${shardDir}/worker-prompts/`);
   console.log(`- shard inputs: ${shardDir}/inputs/`);
   console.log(`- shard photo artifacts: ${shardDir}/photo-artifacts/`);
-  console.log("每個 agent 只處理自己的 shard input，看完一張就寫一個 per-photo artifact；舊 shard output 不能作為採用成果。");
+  console.log(
+    "每個 agent 只處理自己的 shard input，看完一張就寫一個 per-photo artifact；舊 shard output 不能作為採用成果。",
+  );
 
   runPnpm("ai:bulk:status", pnpmArgsFromOptions(["--run-dir", runDir]));
 
@@ -629,12 +662,25 @@ async function runBulkAiLabeling() {
     console.log("稍後可用以下指令接續：");
     console.log(`pnpm ai:bulk:status -- --run-dir ${runDir}`);
     console.log(`pnpm ai:shard:merge -- --run-dir ${runDir}`);
-    console.log(`pnpm ai:review -- --run-dir ${runDir} --proposals ${mergedProposal} --output-dir ${reviewDir}${codexSessionCommandSuffix(codexSession)}`);
+    console.log(
+      `pnpm ai:review -- --run-dir ${runDir} --proposals ${mergedProposal} --output-dir ${reviewDir}${codexSessionCommandSuffix(codexSession)}`,
+    );
     return;
   }
 
   runPnpm("ai:shard:merge", pnpmArgsFromOptions(["--run-dir", runDir]));
-  runPnpm("ai:review", pnpmArgsFromOptions(["--run-dir", runDir, "--proposals", mergedProposal, "--output-dir", reviewDir, ...codexSessionOptions(codexSession)]));
+  runPnpm(
+    "ai:review",
+    pnpmArgsFromOptions([
+      "--run-dir",
+      runDir,
+      "--proposals",
+      mergedProposal,
+      "--output-dir",
+      reviewDir,
+      ...codexSessionOptions(codexSession),
+    ]),
+  );
 
   if (await askYesNo("暫存 review 已確認可採用，要寫回正式 run 並重建正式 review artifacts？", false)) {
     runPnpm("ai:shard:merge", pnpmArgsFromOptions(["--run-dir", runDir, "--write-run"]));
@@ -683,7 +729,9 @@ async function reviewAiRun() {
 
 async function buildAiReport() {
   if (!input.isTTY) {
-    throw new Error("stdin is not interactive. Use pnpm ai:report -- --run <dir> or --runs <dir> <dir> in non-interactive environments.");
+    throw new Error(
+      "stdin is not interactive. Use pnpm ai:report -- --run <dir> or --runs <dir> <dir> in non-interactive environments.",
+    );
   }
 
   const compare = await askYesNo("要比較多個 run / attempt？", false);

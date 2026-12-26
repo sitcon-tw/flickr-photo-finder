@@ -31,7 +31,9 @@ const googleTargets = {
 };
 
 export function normalizeGoogleTarget(target = defaultGoogleTarget) {
-  const rawTarget = String(target ?? "").trim().toLowerCase();
+  const rawTarget = String(target ?? "")
+    .trim()
+    .toLowerCase();
   const normalized = targetAliases[rawTarget] ?? rawTarget;
   if (!normalized || !googleTargets[normalized]) {
     throw new Error("--target currently supports: production, practice");

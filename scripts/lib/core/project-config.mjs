@@ -50,26 +50,17 @@ function optionalUrl(value, path) {
 
 export const projectConfig = readProjectConfig();
 
-export const organizationName = requireString(
-  projectConfig.organization?.name,
-  "organization.name",
-);
+export const organizationName = requireString(projectConfig.organization?.name, "organization.name");
 export const organizationDisplayName = requireString(
   projectConfig.organization?.displayName ?? projectConfig.organization?.name,
   "organization.displayName",
 );
 export const flickrOwnerPath = requireString(projectConfig.flickr?.ownerPath, "flickr.ownerPath");
 export const flickrAlbumsUrl = validateUrl(projectConfig.flickr?.albumsUrl, "flickr.albumsUrl");
-export const flickrProfileUrl = validateUrl(
-  projectConfig.flickr?.profileUrl,
-  "flickr.profileUrl",
-);
+export const flickrProfileUrl = validateUrl(projectConfig.flickr?.profileUrl, "flickr.profileUrl");
 export const repositoryUrl = optionalUrl(projectConfig.repository?.url, "repository.url");
 export const appTitle = requireString(projectConfig.frontend?.appTitle, "frontend.appTitle");
-export const sourceLinkLabel = requireString(
-  projectConfig.frontend?.sourceLinkLabel,
-  "frontend.sourceLinkLabel",
-);
+export const sourceLinkLabel = requireString(projectConfig.frontend?.sourceLinkLabel, "frontend.sourceLinkLabel");
 export const repositoryLinkLabel = optionalString(
   projectConfig.frontend?.repositoryLinkLabel,
   "frontend.repositoryLinkLabel",

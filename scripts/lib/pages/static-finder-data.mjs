@@ -1,7 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { buildOptionLabelMaps, createSearchTokenBuilder, normalizeAlbumRows, normalizePhotoRows } from "../../../app/data-loader.js";
+import {
+  buildOptionLabelMaps,
+  createSearchTokenBuilder,
+  normalizeAlbumRows,
+  normalizePhotoRows,
+} from "../../../app/data-loader.js";
 import { parseCsv } from "../core/csv-utils.mjs";
 
 export const defaultFinderDataDir = "data/finder-data";

@@ -19,7 +19,9 @@ const tasks = [
     handler: buildCrossActivitySample,
     id: "sample",
     inputs: ["data/ai-cross-activity-sample-plan.json", "SITCON Flickr 相簿", "可選的既有 photos CSV metadata"],
-    next: ["把 run 目錄中的 ai-labeling-prompt.md 與工作包交給模型；direct run 先逐張輸出 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 合併。大型 run 先用 ai:shard:prepare / ai:shard:merge 把中間檔放在 /tmp。若要多模型比較，接著建立 attempt，並確認 prompt_template_sha256 一致。"],
+    next: [
+      "把 run 目錄中的 ai-labeling-prompt.md 與工作包交給模型；direct run 先逐張輸出 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 合併。大型 run 先用 ai:shard:prepare / ai:shard:merge 把中間檔放在 /tmp。若要多模型比較，接著建立 attempt，並確認 prompt_template_sha256 一致。",
+    ],
     outputs: ["tmp/ai-samples/<run-id>/", "tmp/ai-runs/<run-id>/"],
     phase: "建立評估輸入",
     title: "建立跨活動測試樣本",
@@ -29,7 +31,9 @@ const tasks = [
     handler: createAttempt,
     id: "attempt",
     inputs: ["tmp/ai-runs/<run-id>/"],
-    next: ["把 attempt 目錄中的 ai-labeling-prompt.md 與工作包交給對應模型；direct attempt 先逐張輸出 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 合併，大型 attempt 可先用 /tmp sharded 流程，之後由操作者執行 review。比較前確認各 attempt 的 prompt_template_sha256 一致。"],
+    next: [
+      "把 attempt 目錄中的 ai-labeling-prompt.md 與工作包交給對應模型；direct attempt 先逐張輸出 photo-artifacts/<photo_id>.json，再用 ai:artifacts:merge 合併，大型 attempt 可先用 /tmp sharded 流程，之後由操作者執行 review。比較前確認各 attempt 的 prompt_template_sha256 一致。",
+    ],
     outputs: ["tmp/ai-runs/<attempt-id>/"],
     phase: "建立評估輸入",
     title: "建立模型 attempt",
@@ -68,7 +72,12 @@ const tasks = [
     description: "用真實工作情境檢查需求文字是否能找出 metadata 符合的候選。",
     handler: runFinderScenarioEvaluation,
     id: "finder-scenarios",
-    inputs: ["tmp/sheets-export/photos.csv", "tmp/sheets-export/albums.csv", "data/finder-real-world-eval-scenarios.json", "可選的基準 photos CSV"],
+    inputs: [
+      "tmp/sheets-export/photos.csv",
+      "tmp/sheets-export/albums.csv",
+      "data/finder-real-world-eval-scenarios.json",
+      "可選的基準 photos CSV",
+    ],
     next: ["閱讀 summary.md；需要判斷照片是否真的可交付時，再逐張看原圖並由需求提出者驗收。"],
     outputs: ["tmp/finder-evals/<run-id>/results.json", "tmp/finder-evals/<run-id>/summary.md"],
     phase: "搜尋增益評估",
@@ -79,7 +88,9 @@ const tasks = [
     handler: buildPromptReviewPackage,
     id: "prompt-review",
     inputs: ["AI run / attempt", "可選的搜尋查詢檔"],
-    next: ["把 expert-prompts/ 交給專家或代理；收到 expert-reviews/ 後執行 pnpm eval:prompt-review -- --mode compile。"],
+    next: [
+      "把 expert-prompts/ 交給專家或代理；收到 expert-reviews/ 後執行 pnpm eval:prompt-review -- --mode compile。",
+    ],
     outputs: ["tmp/prompt-reviews/<review-id>/"],
     phase: "決策包",
     title: "建立 prompt review 決策包",
@@ -184,8 +195,12 @@ function printEvalSummary() {
   console.log("評估流程：");
   console.log("1. 一般照片整理與回寫走 pnpm workflow；模型品質、prompt、taxonomy 與搜尋增益評估走 pnpm eval。");
   console.log("2. eval:sample 建立跨活動測試樣本，避免只用單一相簿校準欄位。");
-  console.log("3. eval:attempt 讓不同模型或輪次共用同一批輸入，並記錄 prompt_template_sha256，方便確認是否能公平比較。");
-  console.log("4. 模型輸出仍用 ai:review 驗證，並可用 ai:report 產生單次或多模型報表；大型 run 可先用 /tmp sharded 流程，兩者都會提示 prompt 版本差異。");
+  console.log(
+    "3. eval:attempt 讓不同模型或輪次共用同一批輸入，並記錄 prompt_template_sha256，方便確認是否能公平比較。",
+  );
+  console.log(
+    "4. 模型輸出仍用 ai:review 驗證，並可用 ai:report 產生單次或多模型報表；大型 run 可先用 /tmp sharded 流程，兩者都會提示 prompt 版本差異。",
+  );
   console.log("5. eval:search 用來檢查 visual_description 是否真的改善工作情境找圖。");
   console.log("6. eval:finder-scenarios 用真實需求檢查 metadata 可檢索性；自動結果不等同人工看圖驗收。");
 }
@@ -283,7 +298,9 @@ async function showEvalOverview() {
   console.log("");
   console.log("主要工作目錄：");
   console.log("- tmp/ai-samples/: eval:sample 產生的抽樣 CSV 與摘要，不 commit。");
-  console.log("- tmp/ai-runs/: AI run 與 attempt 工作包，包含 photos.json、images/、photo-artifacts/，合併後包含 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json。");
+  console.log(
+    "- tmp/ai-runs/: AI run 與 attempt 工作包，包含 photos.json、images/、photo-artifacts/，合併後包含 metadata-proposals.json、visual-inspection-audit.json 與 artifact-manifest.json。",
+  );
   console.log("- tmp/ai-reports/: ai:report 產生的唯讀 HTML 報表，不 commit。");
   console.log("");
   console.log("常見起點：");
@@ -315,13 +332,16 @@ async function buildCrossActivitySample() {
 
 async function createAttempt() {
   if (!input.isTTY) {
-    throw new Error("stdin is not interactive. Use pnpm eval:attempt -- --from <run-dir> --model <name> --round <number> in non-interactive environments.");
+    throw new Error(
+      "stdin is not interactive. Use pnpm eval:attempt -- --from <run-dir> --model <name> --round <number> in non-interactive environments.",
+    );
   }
 
   closeReadline();
   const from = await selectSingleAiRun({
     message: "選擇要建立 attempt 的來源 AI run / attempt",
-    nonInteractiveHint: "Use pnpm eval:attempt -- --from <run-dir> --model <name> --round <number> in non-interactive environments.",
+    nonInteractiveHint:
+      "Use pnpm eval:attempt -- --from <run-dir> --model <name> --round <number> in non-interactive environments.",
   });
   if (!from) {
     throw new Error("source run directory is required");
@@ -362,7 +382,9 @@ async function reviewRun() {
 
 async function buildReport() {
   if (!input.isTTY) {
-    throw new Error("stdin is not interactive. Use pnpm ai:report -- --run <dir> or --runs <dir> <dir> in non-interactive environments.");
+    throw new Error(
+      "stdin is not interactive. Use pnpm ai:report -- --run <dir> or --runs <dir> <dir> in non-interactive environments.",
+    );
   }
 
   const compare = await askYesNo("要比較多個 run / attempt？", true);
@@ -386,7 +408,9 @@ async function buildReport() {
 
 async function runSearchEvaluation() {
   const runDir = await ask("AI run / attempt 目錄；若要只用 CSV 可留空");
-  const photos = runDir ? "" : await ask("photos CSV 路徑；留空時使用 tmp/sheets-export/photos.csv 或 fixtures/photos.csv");
+  const photos = runDir
+    ? ""
+    : await ask("photos CSV 路徑；留空時使用 tmp/sheets-export/photos.csv 或 fixtures/photos.csv");
   const query = await ask("搜尋查詢；留空時使用內建工作情境查詢");
   const top = await ask("每種模式顯示幾筆結果", "5");
 
@@ -430,17 +454,22 @@ async function runFinderScenarioEvaluation() {
 
 async function buildPromptReviewPackage() {
   if (!input.isTTY) {
-    throw new Error("stdin is not interactive. Use pnpm eval:prompt-review -- --mode prepare --runs <run-dir> [run-dir...] in non-interactive environments.");
+    throw new Error(
+      "stdin is not interactive. Use pnpm eval:prompt-review -- --mode prepare --runs <run-dir> [run-dir...] in non-interactive environments.",
+    );
   }
 
   const compare = await askYesNo("要選多個 run / attempt 作為審查證據？", true);
   closeReadline();
   const runDirs = compare
     ? await selectMultipleAiRuns()
-    : [await selectSingleAiRun({
-      message: "選擇要審查的 AI run / attempt",
-      nonInteractiveHint: "Use pnpm eval:prompt-review -- --mode prepare --runs <run-dir> in non-interactive environments.",
-    })];
+    : [
+        await selectSingleAiRun({
+          message: "選擇要審查的 AI run / attempt",
+          nonInteractiveHint:
+            "Use pnpm eval:prompt-review -- --mode prepare --runs <run-dir> in non-interactive environments.",
+        }),
+      ];
   if (runDirs.some((runDir) => !runDir)) {
     throw new Error("run directory is required");
   }

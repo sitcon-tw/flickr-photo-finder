@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 export const reconciliationArtifactVersion = 1;
 
 export function splitAlbumIds(value) {
-  return String(value ?? "").split(";").map((item) => item.trim()).filter(Boolean);
+  return String(value ?? "")
+    .split(";")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 function unique(values) {
@@ -12,9 +15,10 @@ function unique(values) {
 
 function orderedAlbumIds(values, albumOrder) {
   const order = new Map(albumOrder.map((albumId, index) => [albumId, index]));
-  return unique(values).sort((left, right) =>
-    (order.get(left) ?? Number.MAX_SAFE_INTEGER) - (order.get(right) ?? Number.MAX_SAFE_INTEGER)
-    || left.localeCompare(right),
+  return unique(values).sort(
+    (left, right) =>
+      (order.get(left) ?? Number.MAX_SAFE_INTEGER) - (order.get(right) ?? Number.MAX_SAFE_INTEGER) ||
+      left.localeCompare(right),
   );
 }
 
@@ -140,9 +144,8 @@ export function buildPhotoReconciliation({
   const inventoryIds = unique(inventories.flatMap((inventory) => inventory.photoIds));
   const newPhotoIds = inventoryIds.filter((photoId) => !sourceIds.has(photoId));
   for (const photoId of newPhotoIds) {
-    const albumIds = scope === "catalog"
-      ? orderedAlbumIds(baseline.get(photoId) ?? [], albumOrder)
-      : [selectedInventory.albumId];
+    const albumIds =
+      scope === "catalog" ? orderedAlbumIds(baseline.get(photoId) ?? [], albumOrder) : [selectedInventory.albumId];
     nextAlbumsByPhotoId.set(photoId, albumIds);
   }
 
