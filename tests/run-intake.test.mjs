@@ -12,10 +12,7 @@ test("intake run arguments", async (t) => {
   });
 
   await t.test("requires exactly one reconciliation scope", () => {
-    assert.throws(
-      () => parseArgs(["node", "run-intake.mjs", "--album", "123", "--all-albums"]),
-      /exactly one/,
-    );
+    assert.throws(() => parseArgs(["node", "run-intake.mjs", "--album", "123", "--all-albums"]), /exactly one/);
   });
 });
 

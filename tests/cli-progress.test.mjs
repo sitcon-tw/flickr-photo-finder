@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  buildImageInputErrorsArtifact,
-  formatImageInputErrorSummary,
-} from "../scripts/lib/ai/image-input-errors.mjs";
+import { buildImageInputErrorsArtifact, formatImageInputErrorSummary } from "../scripts/lib/ai/image-input-errors.mjs";
 import { buildCsvRows } from "../scripts/lib/flickr/flickr-intake.mjs";
 import { createProgressThrottle, progressIntervalMs } from "../scripts/lib/core/progress.mjs";
 
@@ -41,12 +38,16 @@ describe("CLI progress output", () => {
 
     const progress = [];
     await assert.rejects(
-      buildCsvRows([
-        { photoId: "1", photoUrl: "https://www.flickr.com/photos/sitcon/1/" },
-        { photoId: "2", photoUrl: "https://www.flickr.com/photos/sitcon/2/" },
-      ], {}, {
-        onProgress: (entry) => progress.push(entry),
-      }),
+      buildCsvRows(
+        [
+          { photoId: "1", photoUrl: "https://www.flickr.com/photos/sitcon/1/" },
+          { photoId: "2", photoUrl: "https://www.flickr.com/photos/sitcon/2/" },
+        ],
+        {},
+        {
+          onProgress: (entry) => progress.push(entry),
+        },
+      ),
       /thumbnail_url/,
     );
 

@@ -26,15 +26,24 @@ describe("Flickr ordered album inventory", () => {
       albumId: "album-1",
       albumUrl: "https://www.flickr.com/photos/sitcon/albums/album-1",
       expectedPhotoCount: 99,
-      fetchImpl: async (url) => String(url).includes("services/rest")
-        ? response(pages.shift())
-        : { ok: true, async text() { return albumHtml; } },
+      fetchImpl: async (url) =>
+        String(url).includes("services/rest")
+          ? response(pages.shift())
+          : {
+              ok: true,
+              async text() {
+                return albumHtml;
+              },
+            },
       ownerPath: "sitcon",
     });
 
     assert.equal(result.authoritative, true);
     assert.equal(result.total, 3);
-    assert.deepEqual(result.photoUrls.map((photo) => photo.photoId), ["3", "2", "1"]);
+    assert.deepEqual(
+      result.photoUrls.map((photo) => photo.photoId),
+      ["3", "2", "1"],
+    );
   });
 
   it("rejects incomplete API pagination", async () => {
@@ -42,9 +51,15 @@ describe("Flickr ordered album inventory", () => {
       fetchAlbumPhotoUrls({
         albumId: "album-1",
         albumUrl: "https://www.flickr.com/photos/sitcon/albums/album-1",
-        fetchImpl: async (url) => String(url).includes("services/rest")
-          ? response({ photoset: { pages: 1, total: 2, photo: [{ id: "1" }] }, stat: "ok" })
-          : { ok: true, async text() { return albumHtml; } },
+        fetchImpl: async (url) =>
+          String(url).includes("services/rest")
+            ? response({ photoset: { pages: 1, total: 2, photo: [{ id: "1" }] }, stat: "ok" })
+            : {
+                ok: true,
+                async text() {
+                  return albumHtml;
+                },
+              },
         ownerPath: "sitcon",
       }),
       /reported 2 photo\(s\), but returned 1/,

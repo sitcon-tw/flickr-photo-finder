@@ -10,7 +10,13 @@ import {
 } from "../app/candidates.js";
 import { activeFilterEntries, albumFilterOptions, filterDefinitions, updateFilterLayout } from "../app/controls.js";
 import { buildOptionLabelMaps, createSearchTokenBuilder, normalizePhotoRows } from "../app/data-loader.js";
-import { imageDownloadFilename, largeImageUrl, originalSizePageUrl, photoTitle, sheetRowLink } from "../app/photo-render.js";
+import {
+  imageDownloadFilename,
+  largeImageUrl,
+  originalSizePageUrl,
+  photoTitle,
+  sheetRowLink,
+} from "../app/photo-render.js";
 import { resultContextText, shouldAutoLoadMore } from "../app/result-render.js";
 import {
   buildSearchText,
@@ -192,13 +198,25 @@ describe("Pages search/sort pure logic", () => {
   });
 
   it("sorts newest by source year and keeps Sheet order within the same year", () => {
-    const results = sortPhotos([
-      photo({ photo_id: "same-year-first", album_ids: ["new"] }),
-      photo({ photo_id: "older", album_ids: ["old"] }),
-      photo({ photo_id: "same-year-second", album_ids: ["new"] }),
-    ], { sortMode: "newest", albums: [{ album_id: "new", event_year: "2026" }, { album_id: "old", event_year: "2025" }] });
+    const results = sortPhotos(
+      [
+        photo({ photo_id: "same-year-first", album_ids: ["new"] }),
+        photo({ photo_id: "older", album_ids: ["old"] }),
+        photo({ photo_id: "same-year-second", album_ids: ["new"] }),
+      ],
+      {
+        sortMode: "newest",
+        albums: [
+          { album_id: "new", event_year: "2026" },
+          { album_id: "old", event_year: "2025" },
+        ],
+      },
+    );
 
-    assert.deepEqual(results.map((item) => item.photo_id), ["same-year-first", "same-year-second", "older"]);
+    assert.deepEqual(
+      results.map((item) => item.photo_id),
+      ["same-year-first", "same-year-second", "older"],
+    );
   });
 
   it("promotes selected photos in selected URL order after sorting", () => {
@@ -471,11 +489,13 @@ describe("Pages search/sort pure logic", () => {
     assert.equal(largeImageUrl(items[0]), "https://live.staticflickr.com/65535/100_abc_b.jpg");
     assert.equal(originalSizePageUrl(items[0]), "https://www.flickr.com/photos/sitcon/100/sizes/o/");
     assert.deepEqual(
-      candidateLargeImageTargets(selected, { largeImageUrl, imageDownloadFilename }).map(({ photo, url, filename }) => ({
-        photo_id: photo.photo_id,
-        url,
-        filename,
-      })),
+      candidateLargeImageTargets(selected, { largeImageUrl, imageDownloadFilename }).map(
+        ({ photo, url, filename }) => ({
+          photo_id: photo.photo_id,
+          url,
+          filename,
+        }),
+      ),
       [
         {
           photo_id: "200",
@@ -553,10 +573,7 @@ describe("Pages search/sort pure logic", () => {
     assert.match(collaborationText, /使用提醒: 未填/);
 
     const urlText = candidateCopyText(items, helpers, "flickr_urls");
-    assert.equal(
-      urlText,
-      "https://www.flickr.com/photos/sitcon/100\nhttps://www.flickr.com/photos/sitcon/200",
-    );
+    assert.equal(urlText, "https://www.flickr.com/photos/sitcon/100\nhttps://www.flickr.com/photos/sitcon/200");
   });
 
   it("keeps ai_labeled display wording understandable for public finder users", () => {
@@ -620,19 +637,22 @@ describe("Pages search/sort pure logic", () => {
   });
 
   it("orders album filter options by the album catalog order", () => {
-    const options = albumFilterOptions([
-      photo({ album_ids: ["2025-day4"], album_title: "SITCON Camp 2025 Day 4", event_year: "" }),
-      photo({ album_ids: ["2026-bof"], album_title: "SITCON 2026 負一籌＋BoF", event_year: "" }),
-      photo({
-        album_ids: ["long"],
-        album_title: "這是一個非常非常長的活動相簿名稱，包含很多描述但仍然應該保留完整可搜尋文字",
-        event_year: "",
-      }),
-    ], [
-      { album_id: "long", album_title: "這是一個非常非常長的活動相簿名稱，包含很多描述但仍然應該保留完整可搜尋文字" },
-      { album_id: "2025-day4", album_title: "SITCON Camp 2025 Day 4" },
-      { album_id: "2026-bof", album_title: "SITCON 2026 負一籌＋BoF" },
-    ]);
+    const options = albumFilterOptions(
+      [
+        photo({ album_ids: ["2025-day4"], album_title: "SITCON Camp 2025 Day 4", event_year: "" }),
+        photo({ album_ids: ["2026-bof"], album_title: "SITCON 2026 負一籌＋BoF", event_year: "" }),
+        photo({
+          album_ids: ["long"],
+          album_title: "這是一個非常非常長的活動相簿名稱，包含很多描述但仍然應該保留完整可搜尋文字",
+          event_year: "",
+        }),
+      ],
+      [
+        { album_id: "long", album_title: "這是一個非常非常長的活動相簿名稱，包含很多描述但仍然應該保留完整可搜尋文字" },
+        { album_id: "2025-day4", album_title: "SITCON Camp 2025 Day 4" },
+        { album_id: "2026-bof", album_title: "SITCON 2026 負一籌＋BoF" },
+      ],
+    );
 
     assert.deepEqual(
       options.map((option) => option.value),
@@ -680,7 +700,11 @@ describe("Pages search/sort pure logic", () => {
   });
 
   it("shapes active filter entries for AI prompts and filter chips", () => {
-    const select = (value, text) => ({ value, options: [{ value, textContent: text }], selectedOptions: [{ textContent: text }] });
+    const select = (value, text) => ({
+      value,
+      options: [{ value, textContent: text }],
+      selectedOptions: [{ textContent: text }],
+    });
     const entries = activeFilterEntries({
       state: {
         taskMode: "social",

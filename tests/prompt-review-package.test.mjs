@@ -30,7 +30,19 @@ async function tempReviewDir() {
 describe("prompt review package workflow", () => {
   it("parses prepare and compile options", () => {
     assert.deepEqual(
-      parseArgs(["node", "script", "--mode", "prepare", "--runs", validRun, weakSearchRun, "--top", "3", "--output", "tmp/review"]),
+      parseArgs([
+        "node",
+        "script",
+        "--mode",
+        "prepare",
+        "--runs",
+        validRun,
+        weakSearchRun,
+        "--top",
+        "3",
+        "--output",
+        "tmp/review",
+      ]),
       {
         help: false,
         mode: "prepare",
@@ -66,12 +78,9 @@ describe("prompt review package workflow", () => {
       ["fixture-valid-basic", "fixture-warning-weak-search-visual-description"],
     );
     assert.ok(manifest.warnings.some((warning) => warning.includes("prompt version is unknown")));
-    assert.equal(
-      result.reportLinks.suggested_report_command,
-      `pnpm ai:report -- --runs ${validRun} ${weakSearchRun}`,
-    );
-    assert.equal((await exists(join(reviewDir, "expert-reviews"))), true);
-    assert.equal((await exists(join(reviewDir, "search-results"))), true);
+    assert.equal(result.reportLinks.suggested_report_command, `pnpm ai:report -- --runs ${validRun} ${weakSearchRun}`);
+    assert.equal(await exists(join(reviewDir, "expert-reviews")), true);
+    assert.equal(await exists(join(reviewDir, "search-results")), true);
 
     for (const role of expertRoles) {
       const prompt = await readFile(join(reviewDir, "expert-prompts", `${role.id}.md`), "utf8");
@@ -97,20 +106,22 @@ describe("prompt review package workflow", () => {
     await mkdir(join(reviewDir, "expert-reviews"), { recursive: true });
     await writeFile(
       join(reviewDir, "expert-reviews", "prompt-architecture.json"),
-      `${JSON.stringify({
-        actionable_recommendations: [
-          { area: "prompt", title: "重構成功標準" },
-        ],
-        review_provenance: {
-          independent_evidence_read: true,
-          reviewer_id: "agent-a",
-          reviewer_type: "independent-agent",
-          session_id: "session-a",
-          shared_context_with: "",
+      `${JSON.stringify(
+        {
+          actionable_recommendations: [{ area: "prompt", title: "重構成功標準" }],
+          review_provenance: {
+            independent_evidence_read: true,
+            reviewer_id: "agent-a",
+            reviewer_type: "independent-agent",
+            session_id: "session-a",
+            shared_context_with: "",
+          },
+          role: "Prompt 架構",
+          summary: "成功標準需要更具體。",
         },
-        role: "Prompt 架構",
-        summary: "成功標準需要更具體。",
-      }, null, 2)}\n`,
+        null,
+        2,
+      )}\n`,
     );
     await writeFile(
       join(reviewDir, "expert-reviews", "schema-governance.md"),

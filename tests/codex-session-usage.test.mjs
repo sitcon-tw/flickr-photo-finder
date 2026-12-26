@@ -3,10 +3,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  summarizeCodexMetrics,
-  updateCodexRunMetrics,
-} from "../scripts/lib/ai/codex-run-metrics.mjs";
+import { summarizeCodexMetrics, updateCodexRunMetrics } from "../scripts/lib/ai/codex-run-metrics.mjs";
 import {
   computeTokenDelta,
   findCodexSessionFiles,
@@ -51,8 +48,14 @@ test("normalizes Codex usage with cached input excluded from shown total", () =>
 
 test("selects the nearest token snapshot at or before a requested timestamp", () => {
   const snapshots = [
-    { timestamp: "2026-05-14T00:00:00.000Z", usage: normalizeTokenUsage({ input_tokens: 100, cached_input_tokens: 20, output_tokens: 1 }) },
-    { timestamp: "2026-05-14T00:10:00.000Z", usage: normalizeTokenUsage({ input_tokens: 200, cached_input_tokens: 40, output_tokens: 2 }) },
+    {
+      timestamp: "2026-05-14T00:00:00.000Z",
+      usage: normalizeTokenUsage({ input_tokens: 100, cached_input_tokens: 20, output_tokens: 1 }),
+    },
+    {
+      timestamp: "2026-05-14T00:10:00.000Z",
+      usage: normalizeTokenUsage({ input_tokens: 200, cached_input_tokens: 40, output_tokens: 2 }),
+    },
   ];
 
   assert.equal(selectTokenSnapshot(snapshots, { at: "2026-05-14T00:05:00.000Z" }), snapshots[0]);

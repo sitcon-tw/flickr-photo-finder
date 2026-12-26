@@ -36,30 +36,37 @@ test("finder evaluation separates retrieval ranking from metadata judgement", as
   );
   await writeFile(
     scenariosPath,
-    `${JSON.stringify({
-      version: 1,
-      evaluation_kind: "metadata-retrieval",
-      processed_after: "2026-06-11",
-      scenarios: [
-        {
-          id: "speaker-layout",
-          request: "講者",
-          query_terms: ["講者"],
-          acceptance_criteria: [
-            { field: "orientation", op: "equals_any", required: true, value: ["landscape"] },
-          ],
-          reject_criteria: [],
-        },
-      ],
-    }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        version: 1,
+        evaluation_kind: "metadata-retrieval",
+        processed_after: "2026-06-11",
+        scenarios: [
+          {
+            id: "speaker-layout",
+            request: "講者",
+            query_terms: ["講者"],
+            acceptance_criteria: [{ field: "orientation", op: "equals_any", required: true, value: ["landscape"] }],
+            reject_criteria: [],
+          },
+        ],
+      },
+      null,
+      2,
+    )}\n`,
   );
 
   runCli("scripts/commands/evaluate-finder-scenarios.mjs", [
-    "--photos", photosPath,
-    "--albums", albumsPath,
-    "--scenarios", scenariosPath,
-    "--top", "1",
-    "--output", evaluationOutput,
+    "--photos",
+    photosPath,
+    "--albums",
+    albumsPath,
+    "--scenarios",
+    scenariosPath,
+    "--top",
+    "1",
+    "--output",
+    evaluationOutput,
   ]);
 
   const evaluation = JSON.parse(await readFile(join(evaluationOutput, "results.json"), "utf8"));
@@ -72,20 +79,29 @@ test("finder evaluation separates retrieval ranking from metadata judgement", as
 
   await writeFile(
     tasksPath,
-    `${JSON.stringify([
-      {
-        id: "landscape-candidate",
-        request: "挑一張版面照片",
-        expected_fields: { orientation: ["landscape"] },
-      },
-    ], null, 2)}\n`,
+    `${JSON.stringify(
+      [
+        {
+          id: "landscape-candidate",
+          request: "挑一張版面照片",
+          expected_fields: { orientation: ["landscape"] },
+        },
+      ],
+      null,
+      2,
+    )}\n`,
   );
   runCli("scripts/commands/rank-finder-task-candidates.mjs", [
-    "--photos", photosPath,
-    "--albums", albumsPath,
-    "--tasks", tasksPath,
-    "--top", "1",
-    "--output", candidatesOutput,
+    "--photos",
+    photosPath,
+    "--albums",
+    albumsPath,
+    "--tasks",
+    tasksPath,
+    "--top",
+    "1",
+    "--output",
+    candidatesOutput,
   ]);
 
   const candidates = JSON.parse(await readFile(candidatesOutput, "utf8"));

@@ -3,11 +3,23 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildFinderDataUrls, buildPagesArtifact, versionedAssetUrl, versionPagesAssets } from "../scripts/commands/build-pages.mjs";
-import { collectRelativeJavaScriptImportGraph, relativeJavaScriptImports, rewriteRelativeJavaScriptImports } from "../scripts/lib/pages/js-import-graph.mjs";
+import {
+  buildFinderDataUrls,
+  buildPagesArtifact,
+  versionedAssetUrl,
+  versionPagesAssets,
+} from "../scripts/commands/build-pages.mjs";
+import {
+  collectRelativeJavaScriptImportGraph,
+  relativeJavaScriptImports,
+  rewriteRelativeJavaScriptImports,
+} from "../scripts/lib/pages/js-import-graph.mjs";
 
 test("asset versions preserve relative paths, other parameters and fragments", () => {
-  assert.equal(versionedAssetUrl("../module.js?mode=small&v=before#part", "after"), "../module.js?mode=small&v=after#part");
+  assert.equal(
+    versionedAssetUrl("../module.js?mode=small&v=before#part", "after"),
+    "../module.js?mode=small&v=after#part",
+  );
   assert.equal(versionedAssetUrl("./styles.css", "build-a"), "./styles.css?v=build-a");
 });
 
@@ -27,7 +39,10 @@ const text = './dep.js';`;
   assert.ok(rewritten.includes("const text = './dep.js'"));
   await writeFile(join(rootDir, "main.js"), rewritten);
   await writeFile(join(rootDir, "dep.js"), "export const value = 1;");
-  assert.deepEqual(await collectRelativeJavaScriptImportGraph({ rootDir, entryFile: "main.js" }), ["dep.js", "main.js"]);
+  assert.deepEqual(await collectRelativeJavaScriptImportGraph({ rootDir, entryFile: "main.js" }), [
+    "dep.js",
+    "main.js",
+  ]);
   await writeFile(join(rootDir, "main.js"), "import '../outside.js?v=build-a';");
   await assert.rejects(collectRelativeJavaScriptImportGraph({ rootDir, entryFile: "main.js" }), /outside/);
 });
@@ -52,7 +67,8 @@ test("Pages builds version local assets consistently and detect content-only cha
   }
   const config = await readFile(join(outputDir, "config.js"), "utf8");
   assert.ok(config.includes(options.photosCsvUrl));
-  for (const url of buildFinderDataUrls(options.dataMode)) assert.ok(config.includes(versionedAssetUrl(url, first.version)));
+  for (const url of buildFinderDataUrls(options.dataMode))
+    assert.ok(config.includes(versionedAssetUrl(url, first.version)));
   const worker = await readFile(join(outputDir, "service-worker.js"), "utf8");
   const precache = JSON.parse(worker.match(/PRECACHE_URLS__ = (\[[^\n]+\]);/)[1]);
   assert.ok(precache.includes("./") && precache.includes("./index.html"));
@@ -65,7 +81,13 @@ test("Pages builds version local assets consistently and detect content-only cha
     const path = join(outputDir, file);
     await writeFile(path, (await readFile(path, "utf8")).replaceAll(`?v=${first.version}`, ""));
   }
-  await writeFile(join(outputDir, "styles.css"), `${await readFile(join(outputDir, "styles.css"), "utf8")}\nbody { color: red; }`);
-  const changed = await versionPagesAssets(outputDir, { dataMode: options.dataMode, jsFiles: modules.filter((file) => file !== "config.js") });
+  await writeFile(
+    join(outputDir, "styles.css"),
+    `${await readFile(join(outputDir, "styles.css"), "utf8")}\nbody { color: red; }`,
+  );
+  const changed = await versionPagesAssets(outputDir, {
+    dataMode: options.dataMode,
+    jsFiles: modules.filter((file) => file !== "config.js"),
+  });
   assert.notEqual(changed, first.version);
 });

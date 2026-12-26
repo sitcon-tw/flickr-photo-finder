@@ -24,7 +24,7 @@ describe("shared value interface registry", () => {
       readJson("data/interface-registry.json"),
     ]);
     const fields = new Set(schema.tables.photos.fields.map((field) => field.name));
-    const taxonomyValues = (key) => (key === "has_negative_space" ? ["true", "false"] : taxonomy[key] ?? []);
+    const taxonomyValues = (key) => (key === "has_negative_space" ? ["true", "false"] : (taxonomy[key] ?? []));
 
     for (const filter of registry.pages.filters) {
       if (filter.field) {
@@ -34,7 +34,10 @@ describe("shared value interface registry", () => {
         assert.ok(schema.tables.albums.fields.some((field) => field.name === filter.source.field));
       }
       if (filter.source?.key) {
-        assert.ok(Array.isArray(taxonomy[filter.source.key]), `${filter.key} uses unknown taxonomy ${filter.source.key}`);
+        assert.ok(
+          Array.isArray(taxonomy[filter.source.key]),
+          `${filter.key} uses unknown taxonomy ${filter.source.key}`,
+        );
       }
     }
 

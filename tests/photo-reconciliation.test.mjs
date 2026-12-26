@@ -23,10 +23,10 @@ describe("photo reconciliation", () => {
     assert.deepEqual(result.desired_photo_ids, ["p2", "shared", "p3"]);
     assert.deepEqual(result.new_photo_ids, ["p2"]);
     assert.deepEqual(result.deleted_photo_ids, ["gone"]);
-    assert.deepEqual(
-      result.membership_updates.find((update) => update.photo_id === "shared")?.after_album_ids,
-      ["a1", "a2"],
-    );
+    assert.deepEqual(result.membership_updates.find((update) => update.photo_id === "shared")?.after_album_ids, [
+      "a1",
+      "a2",
+    ]);
   });
 
   it("keeps another managed membership when a photo leaves the selected album", () => {
@@ -43,11 +43,13 @@ describe("photo reconciliation", () => {
 
     assert.deepEqual(result.deleted_photo_ids, []);
     assert.deepEqual(result.desired_photo_ids, ["p1", "moved", "p2"]);
-    assert.deepEqual(result.membership_updates, [{
-      after_album_ids: ["a2"],
-      before_album_ids: ["a1"],
-      photo_id: "moved",
-    }]);
+    assert.deepEqual(result.membership_updates, [
+      {
+        after_album_ids: ["a2"],
+        before_album_ids: ["a1"],
+        photo_id: "moved",
+      },
+    ]);
   });
 
   it("deletes an orphan and preserves the canonical album order for shared photos", () => {

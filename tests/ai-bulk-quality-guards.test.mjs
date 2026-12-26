@@ -115,54 +115,62 @@ describe("AI bulk quality guards", () => {
   });
 
   it("keeps design metadata warnings focused on layout support", () => {
-    const warnings = designMetadataQualityWarningsForItem(item("banner", {
-      has_negative_space: {
-        reason: "畫面左側有大片牆面。",
-        value: true,
-      },
-      recommended_uses: {
-        reason: "畫面適合網站橫幅。",
-        value: ["網站橫幅"],
-      },
-      visual_description: {
-        reason: "描述畫面構圖。",
-        value: "講者站在右側投影幕旁，左側牆面留有大片空白。",
-      },
-    }));
+    const warnings = designMetadataQualityWarningsForItem(
+      item("banner", {
+        has_negative_space: {
+          reason: "畫面左側有大片牆面。",
+          value: true,
+        },
+        recommended_uses: {
+          reason: "畫面適合網站橫幅。",
+          value: ["網站橫幅"],
+        },
+        visual_description: {
+          reason: "描述畫面構圖。",
+          value: "講者站在右側投影幕旁，左側牆面留有大片空白。",
+        },
+      }),
+    );
 
     assert.ok(warnings.some((warning) => warning.kind === "website-banner-missing-layout-support"));
   });
 
   it("flags generic visual descriptions for review", () => {
-    const warnings = visualDescriptionQualityWarningsForItem(item("generic-description", {
-      visual_description: {
-        reason: "描述畫面。",
-        value: "多名參與者在活動現場互動交流，畫面呈現交流情境。",
-      },
-    }));
+    const warnings = visualDescriptionQualityWarningsForItem(
+      item("generic-description", {
+        visual_description: {
+          reason: "描述畫面。",
+          value: "多名參與者在活動現場互動交流，畫面呈現交流情境。",
+        },
+      }),
+    );
 
     assert.ok(warnings.some((warning) => warning.kind === "generic-human-interaction"));
     assert.ok(warnings.some((warning) => warning.kind === "generic-frame-language"));
   });
 
   it("flags visual descriptions that put search terms in negated context", () => {
-    const warnings = visualDescriptionQualityWarningsForItem(item("negated-description", {
-      visual_description: {
-        reason: "描述畫面。",
-        value: "遠景人群背對鏡頭，沒有清楚人物臉部，右側牆面旁有投影幕。",
-      },
-    }));
+    const warnings = visualDescriptionQualityWarningsForItem(
+      item("negated-description", {
+        visual_description: {
+          reason: "描述畫面。",
+          value: "遠景人群背對鏡頭，沒有清楚人物臉部，右側牆面旁有投影幕。",
+        },
+      }),
+    );
 
     assert.ok(warnings.some((warning) => warning.kind === "search-negation-risk"));
   });
 
   it("marks low scene_tags shard coverage as an adoption blocker", () => {
-    const items = Array.from({ length: 20 }, (_, index) => item(`scene-missing-${index}`, {
-      visual_description: {
-        reason: "描述畫面。",
-        value: `桌上有筆電與投影幕文字，右側人物正在操作手機 ${index}`,
-      },
-    }));
+    const items = Array.from({ length: 20 }, (_, index) =>
+      item(`scene-missing-${index}`, {
+        visual_description: {
+          reason: "描述畫面。",
+          value: `桌上有筆電與投影幕文字，右側人物正在操作手機 ${index}`,
+        },
+      }),
+    );
     const shardMap = new Map(items.map((entry) => [entry.photo_id, "shard-001"]));
     const shardFieldRows = buildShardFieldCoverageRows(items, shardMap);
     const readiness = buildAdoptionReadiness({
@@ -176,12 +184,14 @@ describe("AI bulk quality guards", () => {
   });
 
   it("keeps mechanical orientation reason reuse out of high-risk reason QA", () => {
-    const items = Array.from({ length: 8 }, (_, index) => item(`orientation-${index}`, {
-      orientation: {
-        reason: "照片寬度大於高度。",
-        value: "landscape",
-      },
-    }));
+    const items = Array.from({ length: 8 }, (_, index) =>
+      item(`orientation-${index}`, {
+        orientation: {
+          reason: "照片寬度大於高度。",
+          value: "landscape",
+        },
+      }),
+    );
 
     assert.equal(reasonReuseRows(items).length, 0);
   });
@@ -234,10 +244,10 @@ describe("AI bulk quality guards", () => {
     await mkdir(join(shardDir, "inputs"), { recursive: true });
     await mkdir(runDir, { recursive: true });
     await writeFile(join(runDir, "manifest.json"), `${JSON.stringify({ run_id: "missing-artifacts-status-test" })}\n`);
-    await writeFile(join(runDir, "photos.json"), `${JSON.stringify([
-      { photo_id: "status-1" },
-      { photo_id: "status-2" },
-    ])}\n`);
+    await writeFile(
+      join(runDir, "photos.json"),
+      `${JSON.stringify([{ photo_id: "status-1" }, { photo_id: "status-2" }])}\n`,
+    );
     await writeFile(join(shardDir, "inputs", "shard-00-input.json"), `${JSON.stringify({ count: 2, items: [] })}\n`);
 
     const status = await inspectBulkStatus({ runDir, shardDir });
@@ -255,31 +265,38 @@ describe("AI bulk quality guards", () => {
     await mkdir(runDir, { recursive: true });
     await mkdir(shardDir, { recursive: true });
     await writeFile(join(runDir, "manifest.json"), `${JSON.stringify({ run_id: "test-run" })}\n`);
-    await writeFile(join(shardDir, "shard-execution-log.json"), `${JSON.stringify({
-      run_id: "test-run",
-      shards: [
+    await writeFile(
+      join(shardDir, "shard-execution-log.json"),
+      `${JSON.stringify(
         {
-          agent_name: "",
-          completed_at: "",
-          codex_end_snapshot: null,
-          codex_home: "",
-          codex_session: "",
-          codex_start_snapshot: null,
-          codex_usage_delta: null,
-          duration_ms: null,
-          input_path: "",
-          model_name: "",
-          notes: "",
-          reasoning_effort: "",
-          repair_count: 0,
-          retry_count: 0,
-          shard: 0,
-          started_at: "",
-          status: "pending",
-          validate_status: "unknown",
+          run_id: "test-run",
+          shards: [
+            {
+              agent_name: "",
+              completed_at: "",
+              codex_end_snapshot: null,
+              codex_home: "",
+              codex_session: "",
+              codex_start_snapshot: null,
+              codex_usage_delta: null,
+              duration_ms: null,
+              input_path: "",
+              model_name: "",
+              notes: "",
+              reasoning_effort: "",
+              repair_count: 0,
+              retry_count: 0,
+              shard: 0,
+              started_at: "",
+              status: "pending",
+              validate_status: "unknown",
+            },
+          ],
         },
-      ],
-    }, null, 2)}\n`);
+        null,
+        2,
+      )}\n`,
+    );
 
     await updateShardLog({
       addRepair: false,
@@ -328,54 +345,64 @@ describe("AI bulk quality guards", () => {
       { photo_id: "artifact-1", recommended_uses: "活動回顧" },
       { photo_id: "artifact-2", recommended_uses: "" },
     ];
-    await writeFile(join(runDir, "manifest.json"), `${JSON.stringify({ image_size: "large-1024", run_id: "artifact-test" })}\n`);
+    await writeFile(
+      join(runDir, "manifest.json"),
+      `${JSON.stringify({ image_size: "large-1024", run_id: "artifact-test" })}\n`,
+    );
     await writeFile(join(runDir, "photos.json"), `${JSON.stringify(photos)}\n`);
     for (const photo of photos) {
-      await writeFile(join(artifactDir, `${photo.photo_id}.json`), `${JSON.stringify({
-        artifact_version: 1,
-        photo_id: photo.photo_id,
-        inspection: {
-          contact_sheet_used: false,
-          image_path: `images/${photo.photo_id}.jpg`,
-          inspection_mode: "single-image",
-          visual_evidence: {
-            design_basis: "人物位於中央，背景沒有乾淨留白。",
-            people_count_basis: "畫面中央可辨識一人。",
-            scene_basis: "單人站在舞台旁，符合講者線索。",
-            search_details: ["舞台", "麥克風"],
-            subject: "主要主體是中央人物。",
+      await writeFile(
+        join(artifactDir, `${photo.photo_id}.json`),
+        `${JSON.stringify(
+          {
+            artifact_version: 1,
+            photo_id: photo.photo_id,
+            inspection: {
+              contact_sheet_used: false,
+              image_path: `images/${photo.photo_id}.jpg`,
+              inspection_mode: "single-image",
+              visual_evidence: {
+                design_basis: "人物位於中央，背景沒有乾淨留白。",
+                people_count_basis: "畫面中央可辨識一人。",
+                scene_basis: "單人站在舞台旁，符合講者線索。",
+                search_details: ["舞台", "麥克風"],
+                subject: "主要主體是中央人物。",
+              },
+            },
+            proposal_item: {
+              photo_id: photo.photo_id,
+              fields: {
+                people_count: {
+                  reason: "畫面中央可辨識一人。",
+                  value: 1,
+                },
+                subject_type: {
+                  reason: "主要主體是中央人物。",
+                  value: "people",
+                },
+                orientation: {
+                  reason: "照片為橫式構圖。",
+                  value: "landscape",
+                },
+                has_negative_space: {
+                  reason: "人物和背景元素填滿畫面，沒有乾淨可放字區。",
+                  value: false,
+                },
+                visual_description: {
+                  reason: "描述本張照片的舞台與人物線索。",
+                  value: `中央人物站在舞台旁拿著麥克風，背景可見活動牆面 ${photo.photo_id}`,
+                },
+                curation_status: {
+                  reason: "本張照片已完成單張 artifact 標記。",
+                  value: "ai_labeled",
+                },
+              },
+            },
           },
-        },
-        proposal_item: {
-          photo_id: photo.photo_id,
-          fields: {
-            people_count: {
-              reason: "畫面中央可辨識一人。",
-              value: 1,
-            },
-            subject_type: {
-              reason: "主要主體是中央人物。",
-              value: "people",
-            },
-            orientation: {
-              reason: "照片為橫式構圖。",
-              value: "landscape",
-            },
-            has_negative_space: {
-              reason: "人物和背景元素填滿畫面，沒有乾淨可放字區。",
-              value: false,
-            },
-            visual_description: {
-              reason: "描述本張照片的舞台與人物線索。",
-              value: `中央人物站在舞台旁拿著麥克風，背景可見活動牆面 ${photo.photo_id}`,
-            },
-            curation_status: {
-              reason: "本張照片已完成單張 artifact 標記。",
-              value: "ai_labeled",
-            },
-          },
-        },
-      }, null, 2)}\n`);
+          null,
+          2,
+        )}\n`,
+      );
     }
 
     const merge = await mergePhotoArtifacts({ artifactDir, runDir });
@@ -431,7 +458,9 @@ describe("AI bulk quality guards", () => {
     const photos = [{ photo_id: "missing-shard-checkpoint" }];
     const proposalText = `${JSON.stringify({
       created_at: "2026-06-12T00:00:00.000Z",
-      items: [{ fields: { people_count: { reason: "畫面中可辨識一人。", value: 1 } }, photo_id: "missing-shard-checkpoint" }],
+      items: [
+        { fields: { people_count: { reason: "畫面中可辨識一人。", value: 1 } }, photo_id: "missing-shard-checkpoint" },
+      ],
       producer: { name: "test", type: "ai" },
       proposal_version: 1,
       run_id: "missing-shard-checkpoint-test",
@@ -460,66 +489,79 @@ describe("AI bulk quality guards", () => {
     await mkdir(runDir, { recursive: true });
     await mkdir(artifactDir, { recursive: true });
     const photos = [{ photo_id: "shard-artifact-1" }];
-    await writeFile(join(runDir, "manifest.json"), `${JSON.stringify({ image_size: "large-1024", run_id: "shard-artifact-test" })}\n`);
+    await writeFile(
+      join(runDir, "manifest.json"),
+      `${JSON.stringify({ image_size: "large-1024", run_id: "shard-artifact-test" })}\n`,
+    );
     await writeFile(join(runDir, "photos.json"), `${JSON.stringify(photos)}\n`);
-    await writeFile(join(shardDir, "shard-manifest.json"), `${JSON.stringify({
-      run_id: "shard-artifact-test",
-      shards: [
+    await writeFile(
+      join(shardDir, "shard-manifest.json"),
+      `${JSON.stringify({
+        run_id: "shard-artifact-test",
+        shards: [
+          {
+            count: 1,
+            input_path: join(shardDir, "inputs", "shard-00-input.json"),
+            output_path: join(shardDir, "outputs", "shard-00-proposals.json"),
+            photo_artifact_dir: artifactDir,
+            shard: 0,
+            visual_audit_path: join(shardDir, "visual-audits", "shard-00-visual-audit.json"),
+          },
+        ],
+      })}\n`,
+    );
+    await writeFile(
+      join(artifactDir, "shard-artifact-1.json"),
+      `${JSON.stringify(
         {
-          count: 1,
-          input_path: join(shardDir, "inputs", "shard-00-input.json"),
-          output_path: join(shardDir, "outputs", "shard-00-proposals.json"),
-          photo_artifact_dir: artifactDir,
-          shard: 0,
-          visual_audit_path: join(shardDir, "visual-audits", "shard-00-visual-audit.json"),
-        },
-      ],
-    })}\n`);
-    await writeFile(join(artifactDir, "shard-artifact-1.json"), `${JSON.stringify({
-      artifact_version: 1,
-      photo_id: "shard-artifact-1",
-      inspection: {
-        contact_sheet_used: false,
-        image_path: "images/shard-artifact-1.jpg",
-        inspection_mode: "single-image",
-        visual_evidence: {
-          design_basis: "人物位於中央，沒有乾淨留白。",
-          people_count_basis: "畫面中央可辨識一人。",
-          scene_basis: "單人站在舞台旁，符合講者線索。",
-          search_details: ["舞台", "麥克風"],
-          subject: "主要主體是中央人物。",
-        },
-      },
-      proposal_item: {
-        photo_id: "shard-artifact-1",
-        fields: {
-          people_count: {
-            reason: "畫面中央可辨識一人。",
-            value: 1,
+          artifact_version: 1,
+          photo_id: "shard-artifact-1",
+          inspection: {
+            contact_sheet_used: false,
+            image_path: "images/shard-artifact-1.jpg",
+            inspection_mode: "single-image",
+            visual_evidence: {
+              design_basis: "人物位於中央，沒有乾淨留白。",
+              people_count_basis: "畫面中央可辨識一人。",
+              scene_basis: "單人站在舞台旁，符合講者線索。",
+              search_details: ["舞台", "麥克風"],
+              subject: "主要主體是中央人物。",
+            },
           },
-          subject_type: {
-            reason: "主要主體是中央人物。",
-            value: "people",
-          },
-          orientation: {
-            reason: "照片為橫式構圖。",
-            value: "landscape",
-          },
-          has_negative_space: {
-            reason: "人物和背景元素填滿畫面，沒有乾淨可放字區。",
-            value: false,
-          },
-          visual_description: {
-            reason: "描述本張照片的舞台與人物線索。",
-            value: "中央人物站在舞台旁拿著麥克風，背景可見活動牆面 shard artifact",
-          },
-          curation_status: {
-            reason: "本張照片已完成單張 artifact 標記。",
-            value: "ai_labeled",
+          proposal_item: {
+            photo_id: "shard-artifact-1",
+            fields: {
+              people_count: {
+                reason: "畫面中央可辨識一人。",
+                value: 1,
+              },
+              subject_type: {
+                reason: "主要主體是中央人物。",
+                value: "people",
+              },
+              orientation: {
+                reason: "照片為橫式構圖。",
+                value: "landscape",
+              },
+              has_negative_space: {
+                reason: "人物和背景元素填滿畫面，沒有乾淨可放字區。",
+                value: false,
+              },
+              visual_description: {
+                reason: "描述本張照片的舞台與人物線索。",
+                value: "中央人物站在舞台旁拿著麥克風，背景可見活動牆面 shard artifact",
+              },
+              curation_status: {
+                reason: "本張照片已完成單張 artifact 標記。",
+                value: "ai_labeled",
+              },
+            },
           },
         },
-      },
-    }, null, 2)}\n`);
+        null,
+        2,
+      )}\n`,
+    );
 
     const result = await mergeAiShards({ runDir, shardDir });
     const merged = JSON.parse(await readFile(join(shardDir, "metadata-proposals.json"), "utf8"));
@@ -558,7 +600,10 @@ describe("AI bulk quality guards", () => {
       proposal_version: 1,
       run_id: "fresh-relabel-test",
     };
-    await writeFile(join(runDir, "manifest.json"), `${JSON.stringify({ image_size: "large-1024", run_id: "fresh-relabel-test" })}\n`);
+    await writeFile(
+      join(runDir, "manifest.json"),
+      `${JSON.stringify({ image_size: "large-1024", run_id: "fresh-relabel-test" })}\n`,
+    );
     await writeFile(join(runDir, "photos.json"), `${JSON.stringify(photos)}\n`);
     await writeFile(join(runDir, "metadata-proposals.json"), `${JSON.stringify(proposals)}\n`);
 
@@ -572,12 +617,15 @@ describe("AI bulk quality guards", () => {
     });
 
     assert.ok(plan.fresh_relabel);
-    assert.ok(plan.updates.some((update) =>
-      update.photo_id === "fresh-1"
-      && update.field === "recommended_uses"
-      && update.current_value === "活動回顧;社群貼文"
-      && update.proposed_value === "",
-    ));
+    assert.ok(
+      plan.updates.some(
+        (update) =>
+          update.photo_id === "fresh-1" &&
+          update.field === "recommended_uses" &&
+          update.current_value === "活動回顧;社群貼文" &&
+          update.proposed_value === "",
+      ),
+    );
   });
 
   it("validates large visual_description batches without all-pairs duplicate scans", async () => {
@@ -587,12 +635,14 @@ describe("AI bulk quality guards", () => {
     const photos = Array.from({ length: 240 }, (_, index) => ({ photo_id: `large-desc-${index}` }));
     const proposals = {
       created_at: "2026-05-20T00:00:00.000Z",
-      items: photos.map((photo, index) => item(photo.photo_id, {
-        visual_description: {
-          reason: "描述桌面操作與投影幕文字。",
-          value: `左側桌上有筆電與投影幕文字，右側人物 ${String(index).padStart(3, "0")} 正在操作手機並看向桌面`,
-        },
-      })),
+      items: photos.map((photo, index) =>
+        item(photo.photo_id, {
+          visual_description: {
+            reason: "描述桌面操作與投影幕文字。",
+            value: `左側桌上有筆電與投影幕文字，右側人物 ${String(index).padStart(3, "0")} 正在操作手機並看向桌面`,
+          },
+        }),
+      ),
       producer: {
         name: "test",
         type: "ai",
@@ -623,17 +673,11 @@ describe("AI bulk quality guards", () => {
   it("summarizes paired people_count deltas across runs", () => {
     const photos = [
       {
-        attempts: [
-          { fields: { people_count: { value: 5 } } },
-          { fields: { people_count: { value: 25 } } },
-        ],
+        attempts: [{ fields: { people_count: { value: 5 } } }, { fields: { people_count: { value: 25 } } }],
         photo_id: "delta",
       },
       {
-        attempts: [
-          { fields: { people_count: { value: 3 } } },
-          { fields: { people_count: { value: 3 } } },
-        ],
+        attempts: [{ fields: { people_count: { value: 3 } } }, { fields: { people_count: { value: 3 } } }],
         photo_id: "same",
       },
     ];
@@ -648,9 +692,21 @@ describe("AI bulk quality guards", () => {
   });
 
   it("classifies run quality status for comparison reports", () => {
-    assert.equal(runQualityStatus({ isReviewSummaryStale: false, validation: { status: "invalid", warning_count: 0 } }), "invalid");
-    assert.equal(runQualityStatus({ isReviewSummaryStale: true, validation: { status: "valid", warning_count: 0 } }), "stale-review");
-    assert.equal(runQualityStatus({ isReviewSummaryStale: false, validation: { status: "valid", warning_count: 3 } }), "valid-with-warnings");
-    assert.equal(runQualityStatus({ isReviewSummaryStale: false, validation: { status: "valid", warning_count: 0 } }), "valid");
+    assert.equal(
+      runQualityStatus({ isReviewSummaryStale: false, validation: { status: "invalid", warning_count: 0 } }),
+      "invalid",
+    );
+    assert.equal(
+      runQualityStatus({ isReviewSummaryStale: true, validation: { status: "valid", warning_count: 0 } }),
+      "stale-review",
+    );
+    assert.equal(
+      runQualityStatus({ isReviewSummaryStale: false, validation: { status: "valid", warning_count: 3 } }),
+      "valid-with-warnings",
+    );
+    assert.equal(
+      runQualityStatus({ isReviewSummaryStale: false, validation: { status: "valid", warning_count: 0 } }),
+      "valid",
+    );
   });
 });
