@@ -27,7 +27,9 @@ function countByField(photos, fieldName, labels = new Map()) {
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
   }
-  return [...counts.entries()].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], "zh-Hant-TW"));
+  return [...counts.entries()].sort(
+    (left, right) => right[1] - left[1] || left[0].localeCompare(right[0], "zh-Hant-TW"),
+  );
 }
 
 function peopleCountBuckets(photos) {

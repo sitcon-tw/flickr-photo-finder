@@ -1,9 +1,7 @@
 // Candidate-list helpers for the Pages frontend. This module owns candidate
 // list rendering and markdown shaping, while the caller supplies link/label helpers.
 export function selectedPhotos(selectedPhotoIds, photos) {
-  return [...selectedPhotoIds]
-    .map((photoId) => photos.find((photo) => photo.photo_id === photoId))
-    .filter(Boolean);
+  return [...selectedPhotoIds].map((photoId) => photos.find((photo) => photo.photo_id === photoId)).filter(Boolean);
 }
 
 export function candidateLargeImageTargets(candidates, { largeImageUrl, imageDownloadFilename }) {
@@ -40,7 +38,10 @@ export function candidateMarkdown(photo, { photoTitle, finderLink, sheetRowLink,
 }
 
 function labeledList(fieldName, values, labelFor) {
-  return values.map((value) => labelFor(fieldName, value)).filter(Boolean).join("、");
+  return values
+    .map((value) => labelFor(fieldName, value))
+    .filter(Boolean)
+    .join("、");
 }
 
 function sponsorContext(photo, labelFor) {
@@ -53,7 +54,11 @@ function sponsorContext(photo, labelFor) {
   };
 }
 
-export function candidateCopyText(candidates, { photoTitle, finderLink, candidateListLink, sheetRowLink, labelFor }, templateId) {
+export function candidateCopyText(
+  candidates,
+  { photoTitle, finderLink, candidateListLink, sheetRowLink, labelFor },
+  templateId,
+) {
   if (templateId === "sponsor") {
     const listLink = candidateListLink();
     const items = candidates
@@ -89,12 +94,13 @@ export function candidateCopyText(candidates, { photoTitle, finderLink, candidat
   }
 
   if (templateId === "flickr_urls") {
-    return candidates.map((photo) => photo.photo_url).filter(Boolean).join("\n");
+    return candidates
+      .map((photo) => photo.photo_url)
+      .filter(Boolean)
+      .join("\n");
   }
 
-  const items = candidates
-    .map((photo, index) => `${index + 1}. ${photo.photo_url || finderLink(photo)}`)
-    .join("\n");
+  const items = candidates.map((photo, index) => `${index + 1}. ${photo.photo_url || finderLink(photo)}`).join("\n");
   return `候選照片:\n\n${items}`;
 }
 
@@ -159,18 +165,17 @@ export function renderCandidates({
     const sponsorMeta = [
       labeledList("sponsorship_items", photo.sponsorship_items.slice(0, 2), labelFor),
       labeledList("sponsorship_tags", photo.sponsorship_tags.slice(0, 2), labelFor),
-    ].filter(Boolean).join(" / ");
+    ]
+      .filter(Boolean)
+      .join(" / ");
     const visualMeta = [
       photo.orientation ? labelFor("orientation", photo.orientation) : "",
       photo.has_negative_space ? labelFor("has_negative_space", photo.has_negative_space) : "",
       photo.safe_crop.slice(0, 2).join("、"),
-    ].filter(Boolean).join(" / ");
-    meta.textContent = [
-      sponsorMeta,
-      visualMeta,
-      photo.event_year,
-      photo.recommended_uses.slice(0, 2).join("、"),
     ]
+      .filter(Boolean)
+      .join(" / ");
+    meta.textContent = [sponsorMeta, visualMeta, photo.event_year, photo.recommended_uses.slice(0, 2).join("、")]
       .filter(Boolean)
       .join(" / ");
     body.append(title, meta);

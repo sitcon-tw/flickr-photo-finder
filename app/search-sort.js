@@ -191,7 +191,11 @@ export function matchesPhotoFilters(photo, filters = {}) {
   );
 }
 
-export function matchesFilters(photo, filters = {}, sourceScope = resolveSourceScope(createSourceIndex([photo]), filters)) {
+export function matchesFilters(
+  photo,
+  filters = {},
+  sourceScope = resolveSourceScope(createSourceIndex([photo]), filters),
+) {
   return matchesPhotoFilters(photo, filters) && sourceScope.matches(photo);
 }
 
@@ -290,8 +294,15 @@ function normalizeDiscoverCandidateLimit(value, itemCount) {
 
 export function sortPhotos(
   items,
-  { sortMode = "recommended", task = {}, discoverHistorySize = 12, discoverWindowSize = 24, discoverCandidateLimit = 2000,
-    albums = [], sourceScope = resolveSourceScope(createSourceIndex(items, albums)) } = {},
+  {
+    sortMode = "recommended",
+    task = {},
+    discoverHistorySize = 12,
+    discoverWindowSize = 24,
+    discoverCandidateLimit = 2000,
+    albums = [],
+    sourceScope = resolveSourceScope(createSourceIndex(items, albums)),
+  } = {},
 ) {
   if (sortMode === "discover") {
     const recommended = [...items].sort((left, right) => compareRecommended(left, right, task));
@@ -361,18 +372,21 @@ export function filterAndSortPhotos(
   } = {},
 ) {
   const seen = new Set();
-  const sorted = sortPhotos(photos.filter((photo) => {
-    if (seen.has(photo.photo_id) || !matchesFilters(photo, filters, sourceScope)) return false;
-    seen.add(photo.photo_id);
-    return true;
-  }), {
-    sortMode,
-    task,
-    discoverHistorySize,
-    discoverWindowSize,
-    discoverCandidateLimit,
-    sourceScope,
-  });
+  const sorted = sortPhotos(
+    photos.filter((photo) => {
+      if (seen.has(photo.photo_id) || !matchesFilters(photo, filters, sourceScope)) return false;
+      seen.add(photo.photo_id);
+      return true;
+    }),
+    {
+      sortMode,
+      task,
+      discoverHistorySize,
+      discoverWindowSize,
+      discoverCandidateLimit,
+      sourceScope,
+    },
+  );
   return prioritizeSelectedPhotos(sorted, selectedPhotoIds);
 }
 

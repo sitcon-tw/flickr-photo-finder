@@ -6,10 +6,7 @@ import { buildSearchText, uniqueSearchTokens } from "./search-sort.js";
 export function buildOptionLabelMaps(taxonomy) {
   const labels = taxonomy.option_labels ?? {};
   return new Map(
-    Object.entries(labels).map(([fieldName, fieldLabels]) => [
-      fieldName,
-      new Map(Object.entries(fieldLabels ?? {})),
-    ]),
+    Object.entries(labels).map(([fieldName, fieldLabels]) => [fieldName, new Map(Object.entries(fieldLabels ?? {}))]),
   );
 }
 
@@ -47,7 +44,9 @@ export function normalizePhotoRows(rows, schema, searchTokensForField) {
 
 export function normalizeAlbumRows(rows) {
   const [headers = [], ...dataRows] = rows;
-  return dataRows.map((row) => Object.fromEntries(headers.map((header, columnIndex) => [header, row[columnIndex] ?? ""])));
+  return dataRows.map((row) =>
+    Object.fromEntries(headers.map((header, columnIndex) => [header, row[columnIndex] ?? ""])),
+  );
 }
 
 function photoListFields(schema) {
@@ -64,7 +63,9 @@ function normalizePhotoRecord(record, schema, searchTokensForField) {
   for (const field of photoListFields(schema)) {
     photo[field] = Array.isArray(photo[field]) ? photo[field] : parseList(photo[field] ?? "");
   }
-  photo.search_text = photo.search_text ? String(photo.search_text).toLowerCase() : buildSearchText(photo, { searchTokensForField });
+  photo.search_text = photo.search_text
+    ? String(photo.search_text).toLowerCase()
+    : buildSearchText(photo, { searchTokensForField });
   return photo;
 }
 
@@ -91,7 +92,14 @@ async function fetchOk(fetchImpl, url) {
   return response;
 }
 
-function createStaticPhotoDetailLoader({ fetchImpl, manifest, manifestUrl, photoSchema, photos, searchTokensForField }) {
+function createStaticPhotoDetailLoader({
+  fetchImpl,
+  manifest,
+  manifestUrl,
+  photoSchema,
+  photos,
+  searchTokensForField,
+}) {
   const photoById = new Map(photos.map((photo) => [String(photo.photo_id), photo]));
   const shardsById = new Map((manifest.shards ?? []).map((shard) => [String(shard.id), shard]));
   const shardCache = new Map();
@@ -109,24 +117,27 @@ function createStaticPhotoDetailLoader({ fetchImpl, manifest, manifestUrl, photo
       const shardUrl = new URL(shard.path, manifestUrl);
       const version = new URL(manifestUrl).searchParams.get("v");
       if (version) shardUrl.searchParams.set("v", version);
-      shardCache.set(id, (async () => {
-        const response = await fetchOk(fetchImpl, shardUrl.toString());
-        const payload = await response.json();
-        const records = normalizeStaticPhotoRecords(decodeCompactRecords(payload), photoSchema, searchTokensForField);
-        for (const detail of records) {
-          const target = photoById.get(String(detail.photo_id));
-          if (!target) {
-            continue;
+      shardCache.set(
+        id,
+        (async () => {
+          const response = await fetchOk(fetchImpl, shardUrl.toString());
+          const payload = await response.json();
+          const records = normalizeStaticPhotoRecords(decodeCompactRecords(payload), photoSchema, searchTokensForField);
+          for (const detail of records) {
+            const target = photoById.get(String(detail.photo_id));
+            if (!target) {
+              continue;
+            }
+            const searchText = target.search_text;
+            const targetShardId = target.shard_id;
+            Object.assign(target, detail, {
+              _detail_loaded: true,
+              search_text: searchText,
+              shard_id: targetShardId,
+            });
           }
-          const searchText = target.search_text;
-          const targetShardId = target.shard_id;
-          Object.assign(target, detail, {
-            _detail_loaded: true,
-            search_text: searchText,
-            shard_id: targetShardId,
-          });
-        }
-      })());
+        })(),
+      );
     }
     await shardCache.get(id);
   }
@@ -141,13 +152,14 @@ function createStaticPhotoDetailLoader({ fetchImpl, manifest, manifestUrl, photo
 }
 
 async function loadCommonJson({ dataSources, fetchImpl, projectConfigUrl }) {
-  const [interfaceRegistryResponse, schemaResponse, taxonomyResponse, searchAliasesResponse, projectConfigResponse] = await Promise.all([
-    fetchOk(fetchImpl, dataSources.interfaceRegistryJsonUrl),
-    fetchOk(fetchImpl, dataSources.schemaJsonUrl),
-    fetchOk(fetchImpl, dataSources.taxonomyJsonUrl),
-    fetchOk(fetchImpl, dataSources.searchAliasesJsonUrl),
-    fetchOk(fetchImpl, projectConfigUrl),
-  ]);
+  const [interfaceRegistryResponse, schemaResponse, taxonomyResponse, searchAliasesResponse, projectConfigResponse] =
+    await Promise.all([
+      fetchOk(fetchImpl, dataSources.interfaceRegistryJsonUrl),
+      fetchOk(fetchImpl, dataSources.schemaJsonUrl),
+      fetchOk(fetchImpl, dataSources.taxonomyJsonUrl),
+      fetchOk(fetchImpl, dataSources.searchAliasesJsonUrl),
+      fetchOk(fetchImpl, projectConfigUrl),
+    ]);
 
   const [interfaceRegistry, photoSchema, taxonomy, searchAliases, projectConfig] = await Promise.all([
     interfaceRegistryResponse.json(),

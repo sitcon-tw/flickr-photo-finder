@@ -282,9 +282,21 @@ export function renderPhotoDetails(details, photo, { labelFor } = {}) {
   appendDetail(details, "素材包", photo.collections, detailOptions);
   appendDetail(details, "攝影", photo.photographer, detailOptions);
   appendDetail(details, "授權", photo.license, detailOptions);
-  appendDetail(details, "使用提醒", photo.public_use_status, { ...detailOptions, status: true, fieldName: "public_use_status" });
-  appendDetail(details, "推薦優先度", photo.priority_level, { ...detailOptions, status: true, fieldName: "priority_level" });
-  appendDetail(details, "整理狀態", photo.curation_status, { ...detailOptions, status: true, fieldName: "curation_status" });
+  appendDetail(details, "使用提醒", photo.public_use_status, {
+    ...detailOptions,
+    status: true,
+    fieldName: "public_use_status",
+  });
+  appendDetail(details, "推薦優先度", photo.priority_level, {
+    ...detailOptions,
+    status: true,
+    fieldName: "priority_level",
+  });
+  appendDetail(details, "整理狀態", photo.curation_status, {
+    ...detailOptions,
+    status: true,
+    fieldName: "curation_status",
+  });
   appendDetail(details, "Sheets 列", photo._sheet_row_number ? String(photo._sheet_row_number) : "", detailOptions);
   appendDetail(details, "照片 ID", photo.photo_id, detailOptions);
   appendDetail(details, "描述", photo.visual_description, detailOptions);

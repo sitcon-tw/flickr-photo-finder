@@ -77,23 +77,23 @@ function hasValue(value) {
 export function hasActiveFilters(snapshot) {
   return Boolean(
     snapshot.taskMode !== "all" ||
-      hasValue(snapshot.recommendedUse) ||
-      hasValue(snapshot.mood) ||
-      hasValue(snapshot.album) ||
-      hasValue(snapshot.sourceEvent) ||
-      hasValue(snapshot.sourceYear) ||
-      hasValue(snapshot.scene) ||
-      hasValue(snapshot.peopleCount) ||
-      hasValue(snapshot.subjectType) ||
-      hasValue(snapshot.orientation) ||
-      hasValue(snapshot.negativeSpace) ||
-      hasValue(snapshot.safeCrop) ||
-      hasValue(snapshot.sponsorshipTag) ||
-      snapshot.sponsorshipItemCount > 0 ||
-      hasValue(snapshot.publicUseStatus) ||
-      hasValue(snapshot.priorityLevel) ||
-      hasValue(snapshot.curationStatus) ||
-      hasValue(snapshot.collection),
+    hasValue(snapshot.recommendedUse) ||
+    hasValue(snapshot.mood) ||
+    hasValue(snapshot.album) ||
+    hasValue(snapshot.sourceEvent) ||
+    hasValue(snapshot.sourceYear) ||
+    hasValue(snapshot.scene) ||
+    hasValue(snapshot.peopleCount) ||
+    hasValue(snapshot.subjectType) ||
+    hasValue(snapshot.orientation) ||
+    hasValue(snapshot.negativeSpace) ||
+    hasValue(snapshot.safeCrop) ||
+    hasValue(snapshot.sponsorshipTag) ||
+    snapshot.sponsorshipItemCount > 0 ||
+    hasValue(snapshot.publicUseStatus) ||
+    hasValue(snapshot.priorityLevel) ||
+    hasValue(snapshot.curationStatus) ||
+    hasValue(snapshot.collection),
   );
 }
 

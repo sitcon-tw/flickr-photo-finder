@@ -75,7 +75,15 @@ import {
   taskModes,
 } from "./task-modes.js";
 
-import { createSourceIndex, resolveSourceScope, availableSourceValues, sourceFilterKeys, hasSourceFilters, sourceScopeSnapshot, sourceContextText } from "./source-filters.js";
+import {
+  createSourceIndex,
+  resolveSourceScope,
+  availableSourceValues,
+  sourceFilterKeys,
+  hasSourceFilters,
+  sourceScopeSnapshot,
+  sourceContextText,
+} from "./source-filters.js";
 
 const controls = queryControls();
 const elements = queryElements();
@@ -114,7 +122,9 @@ const state = {
 let filterControls = {};
 
 function refreshFilterControls() {
-  filterControls = Object.fromEntries(filterDefinitions.map((definition) => [definition.key, controls[definition.control]]));
+  filterControls = Object.fromEntries(
+    filterDefinitions.map((definition) => [definition.key, controls[definition.control]]),
+  );
 }
 
 refreshFilterControls();
@@ -145,7 +155,8 @@ function setFilterValues(key, values, { syncControl = true } = {}) {
 }
 
 function clearFilterValue(key, value) {
-  const normalize = (item) => sourceFilterKeys.includes(key) ? String(item).trim() : String(item).trim().toLowerCase();
+  const normalize = (item) =>
+    sourceFilterKeys.includes(key) ? String(item).trim() : String(item).trim().toLowerCase();
   const target = normalize(value ?? "");
   if (!target) {
     setFilterValues(key, []);
@@ -251,13 +262,17 @@ function closePreview() {
   elements.photoPreviewDialog.close();
   elements.photoPreviewDialog.hidden = true;
   activePreviewPhoto = null;
-  if (!elements.searchPanel.classList.contains("is-filter-open") && !elements.sidePanel.classList.contains("is-candidate-open")) {
+  if (
+    !elements.searchPanel.classList.contains("is-filter-open") &&
+    !elements.sidePanel.classList.contains("is-candidate-open")
+  ) {
     setModalOpen(false);
   }
   if (wasOpen) {
-    const trigger = previewTrigger?.isConnected && previewTrigger.getClientRects().length
-      ? previewTrigger
-      : document.getElementById(photoAnchorId(previewTriggerPhotoId))?.querySelector(".photo-link");
+    const trigger =
+      previewTrigger?.isConnected && previewTrigger.getClientRects().length
+        ? previewTrigger
+        : document.getElementById(photoAnchorId(previewTriggerPhotoId))?.querySelector(".photo-link");
     trigger?.focus({ preventScroll: true });
     previewTrigger = null;
     previewTriggerPhotoId = "";
@@ -352,7 +367,9 @@ function onSheetTouchEnd(event) {
 }
 
 function currentFilterSnapshot() {
-  const filterCounts = Object.fromEntries(Object.entries(state.filters).map(([key, values]) => [`${key}Count`, values.length]));
+  const filterCounts = Object.fromEntries(
+    Object.entries(state.filters).map(([key, values]) => [`${key}Count`, values.length]),
+  );
   return {
     taskMode: state.taskMode,
     searchTerm: sanitizeSearchTerm(controls.search.value),
@@ -405,9 +422,7 @@ function applyProjectConfig(config) {
 }
 
 function uniqueSorted(values) {
-  return [...new Set(values.filter(Boolean))].sort((left, right) =>
-    left.localeCompare(right, "zh-Hant-TW"),
-  );
+  return [...new Set(values.filter(Boolean))].sort((left, right) => left.localeCompare(right, "zh-Hant-TW"));
 }
 
 function optionLabels(fieldName) {
@@ -438,7 +453,10 @@ function initializeMobileTaskModePanel() {
 function currentPhotoFilters() {
   return Object.fromEntries([
     ["search", controls.search.value],
-    ...filterDefinitions.map((definition) => [definition.filterParam ?? definition.key, state.filters[definition.key] ?? []]),
+    ...filterDefinitions.map((definition) => [
+      definition.filterParam ?? definition.key,
+      state.filters[definition.key] ?? [],
+    ]),
   ]);
 }
 
@@ -491,7 +509,8 @@ async function openPreview(photo) {
   const previewUrl = largeUrl || detailedPhoto.image_preview_url;
   elements.previewTitle.textContent = photoTitle(detailedPhoto);
   elements.previewSource.textContent = `本次來源：${sourceContextText(currentSourceScope.representative(photo))}`;
-  elements.previewMeta.textContent = "照片資料：" + [detailedPhoto.event_year, detailedPhoto.album_title].filter(Boolean).join(" / ");
+  elements.previewMeta.textContent =
+    "照片資料：" + [detailedPhoto.event_year, detailedPhoto.album_title].filter(Boolean).join(" / ");
   elements.previewImage.src = previewUrl;
   elements.previewImage.alt = [photoTitle(detailedPhoto), detailedPhoto.event_year].filter(Boolean).join(" ");
   renderPhotoStatuses(elements.previewStatuses, detailedPhoto, labelFor);
@@ -560,7 +579,8 @@ function updateMobileSummary() {
   controls.mobileFilter.textContent = activeFilterCount() > 0 ? `篩選 ${activeFilterCount()}` : "篩選";
   controls.mobileCandidate.textContent = `候選 ${selectedCount}`;
   elements.selectedNotice.hidden = selectedCount === 0;
-  elements.selectedNotice.textContent = selectedCount === 0 ? "" : `目前已有 ${selectedCount} 張候選照片，可從「候選 ${selectedCount}」查看。`;
+  elements.selectedNotice.textContent =
+    selectedCount === 0 ? "" : `目前已有 ${selectedCount} 張候選照片，可從「候選 ${selectedCount}」查看。`;
 }
 
 function renderPhoto(photo, resultRank, resultCount) {
@@ -897,14 +917,21 @@ function render({ resetPage = false, preservePage = false, preserveScroll = fals
   const filters = currentPhotoFilters();
   currentSourceScope = resolveSourceScope(sourceIndex, filters);
   updateSourceControls({
-    controls, sourceIndex, filters,
-    available: availableSourceValues(sourceIndex, photos.filter((photo) => matchesPhotoFilters(photo, filters)), filters),
+    controls,
+    sourceIndex,
+    filters,
+    available: availableSourceValues(
+      sourceIndex,
+      photos.filter((photo) => matchesPhotoFilters(photo, filters)),
+      filters,
+    ),
   });
   updateSourceFilterHints(controls, activeFilterEntries());
   const filtered = filteredAndSortedPhotos();
   controls.clearSource.hidden = !hasSourceFilters(filters);
   elements.sourceNotice.hidden = !(filtered.length === 0 && hasSourceFilters(filters));
-  elements.sourceNoticeText.textContent = "目前來源與其他條件的組合沒有命中索引照片。已選條件仍保留，可逐項移除或清除來源；這不代表 Flickr 沒有相關照片。";
+  elements.sourceNoticeText.textContent =
+    "目前來源與其他條件的組合沒有命中索引照片。已選條件仍保留，可逐項移除或清除來源；這不代表 Flickr 沒有相關照片。";
   currentResults = filtered;
   if (resetPage || (!preservePage && visibleCount <= 0)) {
     visibleCount = pageSize;
@@ -1021,7 +1048,8 @@ async function revealPhotoFromHash() {
 
   const targetId = match[1];
   const resultIndex = currentResults.findIndex((photo) => photo.photo_id === targetId);
-  const targetPhoto = resultIndex >= 0 ? currentResults[resultIndex] : photos.find((photo) => photo.photo_id === targetId);
+  const targetPhoto =
+    resultIndex >= 0 ? currentResults[resultIndex] : photos.find((photo) => photo.photo_id === targetId);
   if (!targetPhoto) {
     return;
   }
@@ -1092,26 +1120,28 @@ function bindFilterControlEvents() {
   }
   filterControlEventsBound = true;
   for (const [key, control] of Object.entries(controls)) {
-    if ([
-      "reset",
-      "clearSource",
-      "loadMore",
-      "copyCandidates",
-      "clearCandidates",
-      "candidateCopyMenuButton",
-      "candidateCopyMenu",
-      "candidateCopyMenuItems",
-      "copyAiAssistantPrompt",
-      "mobileFilter",
-      "mobileCandidate",
-      "closeFilterSheet",
-      "closeCandidateSheet",
-      "closePreview",
-      "previewCandidate",
-      "previewLarge",
-      "previewCopyFlickr",
-      "previewCopyFinder",
-    ].includes(key)) {
+    if (
+      [
+        "reset",
+        "clearSource",
+        "loadMore",
+        "copyCandidates",
+        "clearCandidates",
+        "candidateCopyMenuButton",
+        "candidateCopyMenu",
+        "candidateCopyMenuItems",
+        "copyAiAssistantPrompt",
+        "mobileFilter",
+        "mobileCandidate",
+        "closeFilterSheet",
+        "closeCandidateSheet",
+        "closePreview",
+        "previewCandidate",
+        "previewLarge",
+        "previewCopyFlickr",
+        "previewCopyFinder",
+      ].includes(key)
+    ) {
       continue;
     }
     const filterDefinition = filterDefinitions.find((definition) => definition.control === key);
@@ -1121,7 +1151,10 @@ function bindFilterControlEvents() {
         render({ resetPage: true, source: "filter" });
       });
     } else {
-      control.addEventListener("input", key === "search" ? scheduleSearchRender : () => render({ resetPage: true, source: "filter" }));
+      control.addEventListener(
+        "input",
+        key === "search" ? scheduleSearchRender : () => render({ resetPage: true, source: "filter" }),
+      );
     }
   }
 }
@@ -1185,35 +1218,43 @@ elements.photoPreviewDialog.addEventListener("click", (event) => {
     return;
   }
   const rect = elements.photoPreviewDialog.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+  if (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  ) {
     closePreview();
   }
 });
 elements.searchPanel.addEventListener(
   "touchstart",
-  (event) => onSheetTouchStart(event, {
-    sheet: elements.searchPanel,
-    isOpen: () => elements.searchPanel.classList.contains("is-filter-open"),
-    close: closeFilterSheet,
-  }),
+  (event) =>
+    onSheetTouchStart(event, {
+      sheet: elements.searchPanel,
+      isOpen: () => elements.searchPanel.classList.contains("is-filter-open"),
+      close: closeFilterSheet,
+    }),
   { passive: true },
 );
 elements.sidePanel.addEventListener(
   "touchstart",
-  (event) => onSheetTouchStart(event, {
-    sheet: elements.sidePanel,
-    isOpen: () => elements.sidePanel.classList.contains("is-candidate-open"),
-    close: closeCandidateSheet,
-  }),
+  (event) =>
+    onSheetTouchStart(event, {
+      sheet: elements.sidePanel,
+      isOpen: () => elements.sidePanel.classList.contains("is-candidate-open"),
+      close: closeCandidateSheet,
+    }),
   { passive: true },
 );
 elements.photoPreviewDialog.addEventListener(
   "touchstart",
-  (event) => onSheetTouchStart(event, {
-    sheet: elements.photoPreviewDialog,
-    isOpen: () => !elements.photoPreviewDialog.hidden,
-    close: closePreview,
-  }),
+  (event) =>
+    onSheetTouchStart(event, {
+      sheet: elements.photoPreviewDialog,
+      isOpen: () => !elements.photoPreviewDialog.hidden,
+      close: closePreview,
+    }),
   { passive: true },
 );
 elements.previewImageFrame.addEventListener(
@@ -1328,7 +1369,9 @@ try {
   initializeMobileTaskModePanel();
   await loadData();
   document.body.dataset.loadState = "ready";
-  document.querySelectorAll("[data-requires-data]").forEach((element) => { element.inert = false; });
+  document.querySelectorAll("[data-requires-data]").forEach((element) => {
+    element.inert = false;
+  });
 } catch (error) {
   document.body.dataset.loadState = "error";
   elements.grid.setAttribute("aria-busy", "false");

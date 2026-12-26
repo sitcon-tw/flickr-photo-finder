@@ -1,6 +1,12 @@
 import { sanitizeSearchTerm } from "./analytics.js";
 import { normalizeText } from "./search-sort.js";
-import { createSourceIndex, missingSourceValue, sourceFilterKeys, sourceFilterOptions, sourceOptionLabel } from "./source-filters.js";
+import {
+  createSourceIndex,
+  missingSourceValue,
+  sourceFilterKeys,
+  sourceFilterOptions,
+  sourceOptionLabel,
+} from "./source-filters.js";
 
 // DOM control helpers for the Pages frontend. This module owns control widgets
 // and filter-entry shaping; main.js owns when these controls trigger render.
@@ -163,7 +169,9 @@ export function selectedControlValues(control) {
 }
 
 export function setControlValues(control, values, { dispatch = true } = {}) {
-  const selectedValues = new Set((Array.isArray(values) ? values : [values]).map((value) => String(value ?? "").trim()).filter(Boolean));
+  const selectedValues = new Set(
+    (Array.isArray(values) ? values : [values]).map((value) => String(value ?? "").trim()).filter(Boolean),
+  );
   if (control.dataset?.tokenInput === "true") {
     control.dataset.values = [...selectedValues].join("\n");
     control.value = "";
@@ -205,7 +213,9 @@ function syncEnhancedSelectValue(control) {
   const summary = values.length === 1 ? labels[0] : `已選 ${values.length} 個`;
   control.triggerText.textContent = control.compact
     ? `${control.label}${values.length ? `：${summary}` : ""}`
-    : values.length ? summary : control.placeholder;
+    : values.length
+      ? summary
+      : control.placeholder;
   const description = `${control.label}：${values.length ? labels.join("、") : control.placeholder}`;
   control.trigger.setAttribute("aria-label", description);
   control.trigger.title = description;
@@ -238,13 +248,17 @@ function closeEnhancedSelect(control) {
 
 function renderEnhancedSelectOptions(control) {
   const scrollTop = control.scroller.scrollTop;
-  const focusedValue = control.options.contains(document.activeElement) ? document.activeElement.dataset.value : undefined;
+  const focusedValue = control.options.contains(document.activeElement)
+    ? document.activeElement.dataset.value
+    : undefined;
   const query = normalizeText(control.search.value);
   const options = [...control.select.options].filter((option) => {
     if (!query) {
       return true;
     }
-    return normalizeText(enhancedSelectOptionText(option)).includes(query) || normalizeText(option.value).includes(query);
+    return (
+      normalizeText(enhancedSelectOptionText(option)).includes(query) || normalizeText(option.value).includes(query)
+    );
   });
   const fragment = document.createDocumentFragment();
 
@@ -254,7 +268,9 @@ function renderEnhancedSelectOptions(control) {
     button.className = "enhanced-select-option";
     button.dataset.value = option.value;
     button.setAttribute("role", "option");
-    const selected = option.value ? selectedControlValues(control.select).includes(option.value) : selectedControlValues(control.select).length === 0;
+    const selected = option.value
+      ? selectedControlValues(control.select).includes(option.value)
+      : selectedControlValues(control.select).length === 0;
     button.setAttribute("aria-selected", selected ? "true" : "false");
     button.classList.toggle("is-selected", selected);
     button.classList.toggle("is-empty", option.value === "");
@@ -287,13 +303,16 @@ function renderEnhancedSelectOptions(control) {
 
   control.options.replaceChildren(fragment);
   if (control.hint) {
-    const showHint = options.length > 0 && [...control.select.options].some((option) => option.dataset.noMatches === "true");
+    const showHint =
+      options.length > 0 && [...control.select.options].some((option) => option.dataset.noMatches === "true");
     if (!showHint && control.hint.contains(document.activeElement)) control.search.focus({ preventScroll: true });
     control.hint.hidden = !showHint;
   }
   control.scroller.scrollTop = scrollTop;
   if (focusedValue !== undefined) {
-    const target = [...control.options.querySelectorAll("button")].find((button) => button.dataset.value === focusedValue && !button.disabled);
+    const target = [...control.options.querySelectorAll("button")].find(
+      (button) => button.dataset.value === focusedValue && !button.disabled,
+    );
     (target ?? control.trigger).focus({ preventScroll: true });
   }
   if (!control.panel.hidden) positionFilterPanel(control);
@@ -470,13 +489,22 @@ function setupEnhancedSelect(select, definition) {
         event.stopPropagation();
         closeEnhancedSelect(control);
         trigger.focus();
-      } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && (event.target === trigger || options.contains(event.target))) {
+      } else if (
+        ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) &&
+        (event.target === trigger || options.contains(event.target))
+      ) {
         event.preventDefault();
         if (panel.hidden) openEnhancedSelect(control, { focusSearch: false });
         const buttons = [...options.querySelectorAll("button:not(:disabled)")];
         const current = buttons.indexOf(document.activeElement);
-        const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 :
-          event.key === "ArrowDown" ? Math.min(current + 1, buttons.length - 1) : Math.max(current - 1, 0);
+        const next =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? buttons.length - 1
+              : event.key === "ArrowDown"
+                ? Math.min(current + 1, buttons.length - 1)
+                : Math.max(current - 1, 0);
         focusSelectOption(control, buttons[next]);
       }
     });
@@ -577,7 +605,9 @@ function addAutocompleteInputValue(control, value) {
 }
 
 function removeAutocompleteInputValue(control, value) {
-  const target = String(value ?? "").trim().toLowerCase();
+  const target = String(value ?? "")
+    .trim()
+    .toLowerCase();
   setAutocompleteValues(
     control.input,
     autocompleteValues(control.input).filter((item) => item.toLowerCase() !== target),
@@ -589,7 +619,9 @@ function removeAutocompleteInputValue(control, value) {
 function renderAutocompleteOptions(control) {
   const query = normalizeText(control.input.value);
   const selected = new Set(autocompleteValues(control.input).map((value) => value.toLowerCase()));
-  const values = control.values.filter((value) => !selected.has(String(value).toLowerCase())).filter((value) => !query || normalizeText(value).includes(query));
+  const values = control.values
+    .filter((value) => !selected.has(String(value).toLowerCase()))
+    .filter((value) => !query || normalizeText(value).includes(query));
   const fragment = document.createDocumentFragment();
 
   for (const value of values) {
@@ -789,15 +821,22 @@ export function updateSourceControls({ controls, sourceIndex, filters, available
     const select = controls[definition.control];
     const selected = filters[key] ?? [];
     const options = sourceFilterOptions(sourceIndex, key, definition.missingLabel, definition.preferredValues);
-    if ((available[key].has(missingSourceValue) || selected.includes(missingSourceValue)) && !options.some((option) => option.value === missingSourceValue)) {
+    if (
+      (available[key].has(missingSourceValue) || selected.includes(missingSourceValue)) &&
+      !options.some((option) => option.value === missingSourceValue)
+    ) {
       options.push({ value: missingSourceValue, label: definition.missingLabel });
     }
     const knownValues = new Set(options.map((option) => option.value));
     for (const value of selected) {
-      if (!options.some((option) => option.value === value)) options.push({ value, label: sourceOptionLabel(key, value, options) });
+      if (!options.some((option) => option.value === value))
+        options.push({ value, label: sourceOptionLabel(key, value, options) });
     }
     const current = [...select.options].filter((option) => option.value);
-    if (current.length !== options.length || options.some((option, i) => current[i]?.value !== option.value || current[i]?.textContent !== option.label)) {
+    if (
+      current.length !== options.length ||
+      options.some((option, i) => current[i]?.value !== option.value || current[i]?.textContent !== option.label)
+    ) {
       fillSelectOptions(select, definition.emptyLabel, options);
     }
     for (const option of select.options) {
@@ -877,7 +916,17 @@ function valuesForFilter(definition, { taxonomy, photos, sourceIndex, peopleCoun
   return [];
 }
 
-export function setupFilters({ controls, elements, taxonomy, photos, albums, sourceIndex = createSourceIndex(photos, albums), peopleCountFilters, optionLabels, uniqueSorted }) {
+export function setupFilters({
+  controls,
+  elements,
+  taxonomy,
+  photos,
+  albums,
+  sourceIndex = createSourceIndex(photos, albums),
+  peopleCountFilters,
+  optionLabels,
+  uniqueSorted,
+}) {
   for (const definition of filterDefinitions) {
     const control = controls[definition.control];
     if (!control) {
