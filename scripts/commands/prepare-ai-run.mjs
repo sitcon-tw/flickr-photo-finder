@@ -185,8 +185,8 @@ function defaultRunId() {
 }
 
 function validateHeaders(headers) {
-  const matches = headers.length === photoHeaders.length
-    && photoHeaders.every((header, index) => headers[index] === header);
+  const matches =
+    headers.length === photoHeaders.length && photoHeaders.every((header, index) => headers[index] === header);
   if (!matches) {
     throw new Error("photos CSV headers do not match data/photo-schema.json");
   }
@@ -215,11 +215,11 @@ function matchesDesignMetadataFocus(photo) {
   const sceneTags = parseSemicolonList(photo.scene_tags ?? "");
 
   return (
-    photo.orientation === "landscape"
-    || photo.has_negative_space === "true"
-    || recommendedUses.some((value) => designMetadataRecommendedUses.has(value))
-    || sceneTags.some((value) => designMetadataSceneTags.has(value))
-    || designMetadataDescriptionPattern.test(photo.visual_description ?? "")
+    photo.orientation === "landscape" ||
+    photo.has_negative_space === "true" ||
+    recommendedUses.some((value) => designMetadataRecommendedUses.has(value)) ||
+    sceneTags.some((value) => designMetadataSceneTags.has(value)) ||
+    designMetadataDescriptionPattern.test(photo.visual_description ?? "")
   );
 }
 
@@ -251,9 +251,10 @@ function selectPhotos(photos, options) {
 
   const selected = photos
     .filter((photo) => photo.photo_id)
-    .filter((photo) =>
-      albumIdFilter.size === 0
-      || parseSemicolonList(photo.album_ids ?? "").some((albumId) => albumIdFilter.has(albumId)),
+    .filter(
+      (photo) =>
+        albumIdFilter.size === 0 ||
+        parseSemicolonList(photo.album_ids ?? "").some((albumId) => albumIdFilter.has(albumId)),
     )
     .filter((photo) => photoIdFilter.size === 0 || photoIdFilter.has(photo.photo_id))
     .filter((photo) => includeAllStatuses || statusFilter.has(photo.curation_status || ""))
@@ -329,7 +330,9 @@ async function fetchOriginalImageUrl(photo) {
   }
 
   const html = await response.text();
-  const match = html.match(/(?:https?:)?\/\/live\.staticflickr\.com\/[^"'\s<>]+_o\.[A-Za-z0-9]+|live\.staticflickr\.com\/[^"'\s<>]+_o\.[A-Za-z0-9]+/);
+  const match = html.match(
+    /(?:https?:)?\/\/live\.staticflickr\.com\/[^"'\s<>]+_o\.[A-Za-z0-9]+|live\.staticflickr\.com\/[^"'\s<>]+_o\.[A-Za-z0-9]+/,
+  );
   if (!match) {
     throw new Error(`${photo.photo_id} original image URL was not found; Flickr may restrict original downloads`);
   }
@@ -522,9 +525,8 @@ async function prepareRun(options) {
     await mkdir(imagesDir, { recursive: true });
   }
 
-  const imageCache = options.download && options.imageCacheDirs.length > 0
-    ? await readImageCache(options.imageCacheDirs)
-    : new Map();
+  const imageCache =
+    options.download && options.imageCacheDirs.length > 0 ? await readImageCache(options.imageCacheDirs) : new Map();
   if (imageCache.size > 0) {
     console.error(`Progress: loaded ${imageCache.size} cached image candidate(s).`);
   }
@@ -543,7 +545,9 @@ async function prepareRun(options) {
       return;
     }
 
-    console.error(`Progress: image inputs ${completedImageInputCount}/${selectedPhotos.length} complete (downloaded ${downloadedCount}, cache reused ${cacheReusedCount}, failed ${errors.length}).`);
+    console.error(
+      `Progress: image inputs ${completedImageInputCount}/${selectedPhotos.length} complete (downloaded ${downloadedCount}, cache reused ${cacheReusedCount}, failed ${errors.length}).`,
+    );
   }
 
   console.error(`Progress: preparing image inputs with concurrency ${options.downloadConcurrency}.`);
@@ -658,8 +662,12 @@ async function main() {
   console.log(`- selected photos: ${result.manifest.selected_photo_count}`);
   console.log(`- downloaded images: ${result.manifest.downloaded_photo_count}`);
   console.log(`- prompt: ${result.promptPath}`);
-  console.log("- next: give ai-labeling-prompt.md and this run directory to the model. Direct runs should write per-photo artifacts under photo-artifacts/, then run pnpm ai:artifacts:merge -- --run-dir <dir> and pnpm ai:review -- --run-dir <dir>.");
-  console.log("- large runs: use pnpm ai:shard:prepare -- --run-dir <dir>; workers must write per-photo artifacts under /tmp/ai-labeling-shards/<run-id>/photo-artifacts/ before merge/review.");
+  console.log(
+    "- next: give ai-labeling-prompt.md and this run directory to the model. Direct runs should write per-photo artifacts under photo-artifacts/, then run pnpm ai:artifacts:merge -- --run-dir <dir> and pnpm ai:review -- --run-dir <dir>.",
+  );
+  console.log(
+    "- large runs: use pnpm ai:shard:prepare -- --run-dir <dir>; workers must write per-photo artifacts under /tmp/ai-labeling-shards/<run-id>/photo-artifacts/ before merge/review.",
+  );
 }
 
 try {

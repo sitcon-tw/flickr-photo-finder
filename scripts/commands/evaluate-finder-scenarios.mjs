@@ -11,13 +11,7 @@ const defaultAlbumsPath = "tmp/sheets-export/albums.csv";
 const defaultScenariosPath = "data/finder-real-world-eval-scenarios.json";
 const defaultOutputRoot = "tmp/finder-evals";
 const defaultTop = 8;
-const textFields = [
-  "album_title",
-  "event_name",
-  "event_year",
-  "visual_description",
-  "curation_notes",
-];
+const textFields = ["album_title", "event_name", "event_year", "visual_description", "curation_notes"];
 const searchableFields = [
   "subject_type",
   "recommended_uses",
@@ -134,9 +128,7 @@ async function readCsvRecords(path) {
     return [];
   }
   const [headers, ...values] = rows;
-  return values.map((row) =>
-    Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])),
-  );
+  return values.map((row) => Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])));
 }
 
 function processedAfterTimestamp(value) {
@@ -429,9 +421,9 @@ function evaluateScenario(records, scenario, top) {
       };
     })
     .filter((candidate) => candidate.score > 0)
-    .sort((left, right) =>
-      right.score - left.score
-      || String(left.photo_id).localeCompare(String(right.photo_id), "zh-Hant"),
+    .sort(
+      (left, right) =>
+        right.score - left.score || String(left.photo_id).localeCompare(String(right.photo_id), "zh-Hant"),
     );
 
   const candidates = scored.slice(0, top);
@@ -445,9 +437,7 @@ function evaluateScenario(records, scenario, top) {
 }
 
 function scopeRecordsByAlbums(records, albumIds) {
-  return records.filter((record) =>
-    parseSemicolonList(record.album_ids).some((albumId) => albumIds.has(albumId)),
-  );
+  return records.filter((record) => parseSemicolonList(record.album_ids).some((albumId) => albumIds.has(albumId)));
 }
 
 function selectedAlbumIds(albums, processedAfter) {
@@ -536,13 +526,25 @@ function renderMarkdown({ provenance, results, summary }) {
   for (const result of results) {
     const current = result.current;
     const baseline = result.baseline;
-    lines.push([
-      result.id,
-      result.requester_role,
-      current.first_metadata_accepted_rank === null ? "metadata 未通過" : `第 ${current.first_metadata_accepted_rank} 名 metadata 通過`,
-      !baseline ? "未比較" : baseline.first_metadata_accepted_rank === null ? "metadata 未通過" : `第 ${baseline.first_metadata_accepted_rank} 名 metadata 通過`,
-      String(result.delta ?? ""),
-    ].map((value) => value.replaceAll("|", "\\|")).join(" | ").replace(/^/, "| ").replace(/$/, " |"));
+    lines.push(
+      [
+        result.id,
+        result.requester_role,
+        current.first_metadata_accepted_rank === null
+          ? "metadata 未通過"
+          : `第 ${current.first_metadata_accepted_rank} 名 metadata 通過`,
+        !baseline
+          ? "未比較"
+          : baseline.first_metadata_accepted_rank === null
+            ? "metadata 未通過"
+            : `第 ${baseline.first_metadata_accepted_rank} 名 metadata 通過`,
+        String(result.delta ?? ""),
+      ]
+        .map((value) => value.replaceAll("|", "\\|"))
+        .join(" | ")
+        .replace(/^/, "| ")
+        .replace(/$/, " |"),
+    );
   }
 
   lines.push("", "## 各情境候選", "");
@@ -611,20 +613,30 @@ async function main() {
     results,
     scenarioCount: scenariosFile.scenarios.length,
   });
-  const outputDir = options.outputDir
-    || join(defaultOutputRoot, `finder-scenarios-${new Date().toISOString().replaceAll(/[:.]/g, "-")}`);
+  const outputDir =
+    options.outputDir ||
+    join(defaultOutputRoot, `finder-scenarios-${new Date().toISOString().replaceAll(/[:.]/g, "-")}`);
 
   await mkdir(outputDir, { recursive: true });
-  await writeFile(join(outputDir, "results.json"), `${JSON.stringify({
-    evaluation_kind: "metadata-retrieval",
-    provenance,
-    scenarios: scenariosFile,
-    summary,
-    results,
-  }, null, 2)}\n`);
+  await writeFile(
+    join(outputDir, "results.json"),
+    `${JSON.stringify(
+      {
+        evaluation_kind: "metadata-retrieval",
+        provenance,
+        scenarios: scenariosFile,
+        summary,
+        results,
+      },
+      null,
+      2,
+    )}\n`,
+  );
   await writeFile(join(outputDir, "summary.md"), renderMarkdown({ provenance, results, summary }));
 
-  console.log(`Finder metadata benchmark: ${summary.current_scenarios_metadata_accepted}/${summary.scenario_count} current scenarios passed`);
+  console.log(
+    `Finder metadata benchmark: ${summary.current_scenarios_metadata_accepted}/${summary.scenario_count} current scenarios passed`,
+  );
   if (summary.baseline_scenarios_metadata_accepted !== null) {
     console.log(`Baseline: ${summary.baseline_scenarios_metadata_accepted}/${summary.scenario_count} scenarios passed`);
   }

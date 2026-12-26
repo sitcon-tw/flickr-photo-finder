@@ -117,9 +117,7 @@ async function readCsvRecords(path) {
     return [];
   }
   const [headers, ...values] = rows;
-  return values.map((row) =>
-    Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])),
-  );
+  return values.map((row) => Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])));
 }
 
 function processedAfterTimestamp(value) {
@@ -158,8 +156,10 @@ function validateTasks(tasks) {
         throw new Error(`${task.id}: ${field} must be an array`);
       }
     }
-    if (task.expected_fields !== undefined
-      && (!task.expected_fields || Array.isArray(task.expected_fields) || typeof task.expected_fields !== "object")) {
+    if (
+      task.expected_fields !== undefined &&
+      (!task.expected_fields || Array.isArray(task.expected_fields) || typeof task.expected_fields !== "object")
+    ) {
       throw new Error(`${task.id}: expected_fields must be an object`);
     }
     for (const [field, values] of Object.entries(task.expected_fields ?? {})) {
@@ -188,9 +188,7 @@ function scopeRecordsByAlbums(records, albums, processedAfter) {
   );
   return {
     albumCount: albumIds.size,
-    records: records.filter((record) =>
-      parseSemicolonList(record.album_ids).some((albumId) => albumIds.has(albumId)),
-    ),
+    records: records.filter((record) => parseSemicolonList(record.album_ids).some((albumId) => albumIds.has(albumId))),
   };
 }
 
@@ -270,9 +268,10 @@ function expectedFieldScore(record, expectedFields = {}) {
     const recordField = field === "album_title_contains" ? "album_title" : field;
     const actual = recordValues(record, recordField);
     const rawText = String(record[recordField] ?? "");
-    const matched = field === "album_title_contains"
-      ? expected.filter((value) => compactText(rawText).includes(compactText(value)))
-      : expected.filter((value) => actual.includes(value));
+    const matched =
+      field === "album_title_contains"
+        ? expected.filter((value) => compactText(rawText).includes(compactText(value)))
+        : expected.filter((value) => actual.includes(value));
     if (matched.length > 0) {
       score += matched.length * (fieldWeights.get(field) ?? 2);
       matches.push({ field, matched });
@@ -284,11 +283,7 @@ function expectedFieldScore(record, expectedFields = {}) {
 }
 
 function queryScore(record, task) {
-  const query = [
-    task.request,
-    ...(task.must_have ?? []),
-    ...(task.nice_to_have ?? []),
-  ].join(" ");
+  const query = [task.request, ...(task.must_have ?? []), ...(task.nice_to_have ?? [])].join(" ");
   const queryTokens = tokenize(query);
   const queryCompact = compactText(query);
   let score = 0;
@@ -372,18 +367,19 @@ function rankTaskCandidates(task, records, top) {
       };
     })
     .filter((candidate) => candidate.score > 0)
-    .sort((left, right) =>
-      right.score - left.score
-      || String(left.photo_id).localeCompare(String(right.photo_id), "zh-Hant"),
+    .sort(
+      (left, right) =>
+        right.score - left.score || String(left.photo_id).localeCompare(String(right.photo_id), "zh-Hant"),
     )
     .slice(0, top);
 
   return {
     id: task.id,
     request: task.request,
-    finder_note: candidates.length === 0
-      ? "沒有在表格資料中找到可交付候選。"
-      : "依 expected_fields 與需求文字在表格資料中排序候選；未看原圖。",
+    finder_note:
+      candidates.length === 0
+        ? "沒有在表格資料中找到可交付候選。"
+        : "依 expected_fields 與需求文字在表格資料中排序候選；未看原圖。",
     candidates,
   };
 }
@@ -424,7 +420,9 @@ async function main() {
 
   await mkdir(join(options.outputPath, ".."), { recursive: true });
   await writeFile(options.outputPath, `${JSON.stringify(output, null, 2)}\n`);
-  console.log(`Ranked candidates for ${rankedTasks.length} finder task(s) from ${scoped.records.length} scoped photo row(s).`);
+  console.log(
+    `Ranked candidates for ${rankedTasks.length} finder task(s) from ${scoped.records.length} scoped photo row(s).`,
+  );
   console.log(`Output: ${options.outputPath}`);
 }
 

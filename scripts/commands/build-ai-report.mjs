@@ -12,7 +12,14 @@ const reviewSummaryFile = "metadata-review-summary.md";
 const updatePlanFile = "metadata-update-plan.json";
 
 const preferredFieldOrder = allowedAiFields;
-const watchFields = new Set(["scene_tags", "visual_description", "sponsorship_items", "sponsorship_tags", "public_use_status", "safe_crop"]);
+const watchFields = new Set([
+  "scene_tags",
+  "visual_description",
+  "sponsorship_items",
+  "sponsorship_tags",
+  "public_use_status",
+  "safe_crop",
+]);
 const disagreementWatchFields = new Set(["safe_crop", "recommended_uses", "public_use_status"]);
 const majorityOutlierFields = new Set(["people_count", "subject_type", "orientation"]);
 const largePeopleCountGap = 10;
@@ -149,9 +156,10 @@ async function readShardInputsFromDir(dir) {
     const filenames = await listFilesIfExists(candidateDir);
     for (const filename of filenames.filter((name) => /shard-\d+.*input\.json$/.test(name)).sort()) {
       const payload = await readJsonIfExists(join(candidateDir, filename));
-      const shardName = typeof payload?.shard === "number"
-        ? `shard-${String(payload.shard).padStart(2, "0")}`
-        : formatShardNameFromFilename(filename);
+      const shardName =
+        typeof payload?.shard === "number"
+          ? `shard-${String(payload.shard).padStart(2, "0")}`
+          : formatShardNameFromFilename(filename);
       for (const item of payload?.items ?? []) {
         if (item?.photo_id) {
           result.set(item.photo_id, shardName);
@@ -223,17 +231,20 @@ export function peopleCountDistribution(items) {
   const values = items
     .map((item) => item.fields?.people_count?.value)
     .filter((value) => Number.isInteger(value) && value >= 0);
-  const topValues = countStableValues(values).slice(0, 8).map((entry) => ({
-    count: entry.count,
-    ratio: values.length > 0 ? entry.count / values.length : 0,
-    value: entry.value,
-  }));
+  const topValues = countStableValues(values)
+    .slice(0, 8)
+    .map((entry) => ({
+      count: entry.count,
+      ratio: values.length > 0 ? entry.count / values.length : 0,
+      value: entry.value,
+    }));
   return {
     count: values.length,
-    spike_values: topValues.filter((entry) =>
-      values.length >= 200
-      && peopleCountSpikeValues.has(Number(entry.value))
-      && entry.ratio >= peopleCountSpikeThreshold,
+    spike_values: topValues.filter(
+      (entry) =>
+        values.length >= 200 &&
+        peopleCountSpikeValues.has(Number(entry.value)) &&
+        entry.ratio >= peopleCountSpikeThreshold,
     ),
     top_values: topValues,
   };
@@ -271,9 +282,11 @@ function fieldValueKeys(attempts, field, { includeMissing = true } = {}) {
 }
 
 function tokenizeText(value) {
-  return String(value ?? "")
-    .toLowerCase()
-    .match(/[a-z0-9]+|[\u3400-\u9fff]/g) ?? [];
+  return (
+    String(value ?? "")
+      .toLowerCase()
+      .match(/[a-z0-9]+|[\u3400-\u9fff]/g) ?? []
+  );
 }
 
 function jaccardSimilarity(left, right) {
@@ -361,9 +374,8 @@ async function readReviewFocus(summaryPath) {
       continue;
     }
     const rawFieldMatch = field.match(/\(([^()]+)\)$/);
-    const normalizedField = rawFieldMatch && defaultMetadataDisplayContext.fieldByName.has(rawFieldMatch[1])
-      ? rawFieldMatch[1]
-      : field;
+    const normalizedField =
+      rawFieldMatch && defaultMetadataDisplayContext.fieldByName.has(rawFieldMatch[1]) ? rawFieldMatch[1] : field;
     rows.push({
       field: normalizedField,
       issue,
@@ -515,7 +527,9 @@ function buildWarnings(runs) {
   const promptHashes = new Set(runs.map((run) => run.manifest.prompt_template_sha256).filter(Boolean));
   const missingPromptHashRuns = runs.filter((run) => !run.manifest.prompt_template_sha256);
   if (promptHashes.size > 1) {
-    warnings.push(`Runs do not share one prompt_template_sha256: ${[...promptHashes].map((hash) => hash.slice(0, 12)).join(", ")}`);
+    warnings.push(
+      `Runs do not share one prompt_template_sha256: ${[...promptHashes].map((hash) => hash.slice(0, 12)).join(", ")}`,
+    );
   }
   if (missingPromptHashRuns.length > 0) {
     warnings.push(
@@ -523,7 +537,9 @@ function buildWarnings(runs) {
     );
   }
   const stalePromptRuns = runs.filter(
-    (run) => run.manifest.prompt_template_sha256 && run.manifest.prompt_template_sha256 !== currentPrompt.prompt_template_sha256,
+    (run) =>
+      run.manifest.prompt_template_sha256 &&
+      run.manifest.prompt_template_sha256 !== currentPrompt.prompt_template_sha256,
   );
   if (stalePromptRuns.length > 0) {
     warnings.push(
@@ -544,7 +560,9 @@ function buildWarnings(runs) {
 
   for (const run of runs) {
     if (run.validation.status === "invalid") {
-      warnings.push(`${run.label} has ${run.validation.error_count} validation error(s); mark it as contract failed and do not use it for quality comparison.`);
+      warnings.push(
+        `${run.label} has ${run.validation.error_count} validation error(s); mark it as contract failed and do not use it for quality comparison.`,
+      );
     }
     if (run.validation.warning_count > 0) {
       warnings.push(`${run.label} has ${run.validation.warning_count} review warning(s).`);
@@ -556,10 +574,14 @@ function buildWarnings(runs) {
       warnings.push(`${run.label} has proposals but no metadata-review-summary.md yet.`);
     }
     if (run.isReviewSummaryStale) {
-      warnings.push(`${run.label} 的 metadata-review-summary.md 比 metadata-proposals.json 舊；這個 run 的 Review Focus 視為 stale，品質比較前請先重新執行 pnpm ai:review。`);
+      warnings.push(
+        `${run.label} 的 metadata-review-summary.md 比 metadata-proposals.json 舊；這個 run 的 Review Focus 視為 stale，品質比較前請先重新執行 pnpm ai:review。`,
+      );
     }
     for (const spike of run.peopleCountDistribution?.spike_values ?? []) {
-      warnings.push(`${run.label} 的 people_count = ${spike.value} 出現在 ${spike.count}/${run.peopleCountDistribution.count} 張（${formatPercent(spike.ratio)}），可能是批次化 fallback，請看 Review Focus 或重跑抽查。`);
+      warnings.push(
+        `${run.label} 的 people_count = ${spike.value} 出現在 ${spike.count}/${run.peopleCountDistribution.count} 張（${formatPercent(spike.ratio)}），可能是批次化 fallback，請看 Review Focus 或重跑抽查。`,
+      );
     }
   }
 
@@ -580,8 +602,9 @@ function pushDiagnostic(issues, issue) {
 
 function buildPhotoDiagnostics(attempts, runLabels) {
   const issues = [];
-  const peopleEntries = fieldValueKeys(attempts, "people_count", { includeMissing: false })
-    .filter((entry) => Number.isFinite(entry.value));
+  const peopleEntries = fieldValueKeys(attempts, "people_count", { includeMissing: false }).filter((entry) =>
+    Number.isFinite(entry.value),
+  );
   if (peopleEntries.length >= 2) {
     const counts = peopleEntries.map((entry) => Number(entry.value));
     const min = Math.min(...counts);
@@ -610,7 +633,8 @@ function buildPhotoDiagnostics(attempts, runLabels) {
   if (subjectValueCount > 1) {
     pushDiagnostic(issues, {
       field: "subject_type",
-      label: subjectValueCount >= Math.min(3, subjectEntries.length) ? "subject_type 全模型分歧" : "subject_type 不一致",
+      label:
+        subjectValueCount >= Math.min(3, subjectEntries.length) ? "subject_type 全模型分歧" : "subject_type 不一致",
       severity: subjectValueCount >= Math.min(3, subjectEntries.length) ? "high" : "medium",
       type: "subject_type_disagreement",
     });
@@ -641,8 +665,8 @@ function buildPhotoDiagnostics(attempts, runLabels) {
     const distinct = new Set(entries.map((entry) => entry.key));
     const nonMissingDistinct = new Set(nonMissing.map((entry) => entry.key));
     if (
-      (field === "public_use_status" && distinct.size >= Math.min(3, attempts.length))
-      || (field !== "public_use_status" && nonMissing.length >= 3 && nonMissingDistinct.size >= 3)
+      (field === "public_use_status" && distinct.size >= Math.min(3, attempts.length)) ||
+      (field !== "public_use_status" && nonMissing.length >= 3 && nonMissingDistinct.size >= 3)
     ) {
       pushDiagnostic(issues, {
         field,
@@ -676,9 +700,10 @@ function buildPhotoDiagnostics(attempts, runLabels) {
   const descriptions = attempts.map((attempt) => fieldValue(attempt, "visual_description"));
   const descriptionOverlap = averagePairwiseTextSimilarity(descriptions);
   const descriptionOutlier = descriptionOutlierIndex(descriptions);
-  const hasHighStructuralDisagreement = issues.some((issue) =>
-    ["people_count_gap", "subject_type_disagreement", "field_high_disagreement"].includes(issue.type)
-    && issue.severity === "high",
+  const hasHighStructuralDisagreement = issues.some(
+    (issue) =>
+      ["people_count_gap", "subject_type_disagreement", "field_high_disagreement"].includes(issue.type) &&
+      issue.severity === "high",
   );
   if (descriptionOutlier >= 0) {
     pushDiagnostic(issues, {
@@ -710,11 +735,18 @@ function buildDiagnosticSummary(photos) {
       photo_id: photo.photo_id,
       score: photo.diagnostics.reduce((sum, issue) => sum + (issue.severity === "high" ? 2 : 1), 0),
     }))
-    .sort((left, right) => right.score - left.score || right.issue_count - left.issue_count || left.photo_id.localeCompare(right.photo_id))
+    .sort(
+      (left, right) =>
+        right.score - left.score || right.issue_count - left.issue_count || left.photo_id.localeCompare(right.photo_id),
+    )
     .slice(0, 20);
   return {
-    alignment_suspect_count: photos.filter((photo) => photo.diagnostics.some((issue) => issue.type === "image_alignment_suspect")).length,
-    high_disagreement_count: photos.filter((photo) => photo.diagnostics.some((issue) => ["high", "medium"].includes(issue.severity))).length,
+    alignment_suspect_count: photos.filter((photo) =>
+      photo.diagnostics.some((issue) => issue.type === "image_alignment_suspect"),
+    ).length,
+    high_disagreement_count: photos.filter((photo) =>
+      photo.diagnostics.some((issue) => ["high", "medium"].includes(issue.severity)),
+    ).length,
     issue_counts: issueCounts,
     top_photos: topPhotos,
   };
@@ -745,7 +777,9 @@ export function buildPeopleCountPairSummary(photos, runLabels) {
     extreme_delta_count: deltas.filter((entry) => entry.range >= extremePeopleCountGap).length,
     large_delta_count: deltas.filter((entry) => entry.range >= largePeopleCountGap).length,
     paired_count: deltas.length,
-    top_deltas: deltas.sort((left, right) => right.range - left.range || left.photo_id.localeCompare(right.photo_id)).slice(0, 10),
+    top_deltas: deltas
+      .sort((left, right) => right.range - left.range || left.photo_id.localeCompare(right.photo_id))
+      .slice(0, 10),
   };
 }
 
@@ -783,12 +817,14 @@ function buildReportData(runs, options) {
       attempts,
     };
   });
-  const diagnosticSummary = mode === "compare"
-    ? buildDiagnosticSummary(photos)
-    : { alignment_suspect_count: 0, high_disagreement_count: 0, issue_counts: [], top_photos: [] };
-  const peopleCountPairSummary = mode === "compare"
-    ? buildPeopleCountPairSummary(photos, runLabels)
-    : { exact_match_count: 0, extreme_delta_count: 0, large_delta_count: 0, paired_count: 0, top_deltas: [] };
+  const diagnosticSummary =
+    mode === "compare"
+      ? buildDiagnosticSummary(photos)
+      : { alignment_suspect_count: 0, high_disagreement_count: 0, issue_counts: [], top_photos: [] };
+  const peopleCountPairSummary =
+    mode === "compare"
+      ? buildPeopleCountPairSummary(photos, runLabels)
+      : { exact_match_count: 0, extreme_delta_count: 0, large_delta_count: 0, paired_count: 0, top_deltas: [] };
 
   return {
     attempts: runs.map((run) => ({

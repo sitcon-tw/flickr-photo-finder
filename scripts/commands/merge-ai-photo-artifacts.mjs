@@ -204,7 +204,9 @@ export async function mergePhotoArtifacts(options) {
 
   const missingIds = [...expectedIds].filter((photoId) => !seenIds.has(photoId)).sort();
   if (missingIds.length > 0 && !options.allowMissing) {
-    throw new Error(`missing per-photo artifacts for ${missingIds.length} photo(s): ${missingIds.slice(0, 12).join(", ")}`);
+    throw new Error(
+      `missing per-photo artifacts for ${missingIds.length} photo(s): ${missingIds.slice(0, 12).join(", ")}`,
+    );
   }
 
   const photoOrder = new Map(photos.map((photo, index) => [photo.photo_id, index]));

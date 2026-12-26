@@ -5,10 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs as parseNodeArgs } from "node:util";
 
-const smokeRoots = [
-  "scripts/commands",
-  "scripts/workflows",
-];
+const smokeRoots = ["scripts/commands", "scripts/workflows"];
 
 function printUsage() {
   console.log(`Usage: pnpm command:smoke [--list] [--verbose]
@@ -51,9 +48,7 @@ async function collectFiles(dir) {
 }
 
 async function helpEntrypoints() {
-  const files = (await Promise.all(smokeRoots.map((root) => collectFiles(root))))
-    .flat()
-    .sort();
+  const files = (await Promise.all(smokeRoots.map((root) => collectFiles(root)))).flat().sort();
   const entrypoints = [];
 
   for (const file of files) {

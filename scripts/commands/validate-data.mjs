@@ -143,26 +143,18 @@ function formatRow(rowNumber, field) {
 
 function validateHeaders(path, headers, expectedHeaders) {
   if (headers.length !== expectedHeaders.length) {
-    addError(
-      `${path}: expected ${expectedHeaders.length} headers, got ${headers.length}`,
-    );
+    addError(`${path}: expected ${expectedHeaders.length} headers, got ${headers.length}`);
   }
 
   expectedHeaders.forEach((expected, index) => {
     if (headers[index] !== expected) {
-      addError(
-        `${path}: header ${index + 1} should be "${expected}", got "${headers[index] ?? ""}"`,
-      );
+      addError(`${path}: header ${index + 1} should be "${expected}", got "${headers[index] ?? ""}"`);
     }
   });
 }
 
 function validateTaxonomy(taxonomy, sponsorshipItems) {
-  const requiredTaxonomyKeys = [
-    ...controlledListFields,
-    ...controlledScalarFields,
-    "sponsorship_item_categories",
-  ];
+  const requiredTaxonomyKeys = [...controlledListFields, ...controlledScalarFields, "sponsorship_item_categories"];
 
   for (const key of requiredTaxonomyKeys) {
     if (!Array.isArray(taxonomy[key])) {
@@ -170,13 +162,9 @@ function validateTaxonomy(taxonomy, sponsorshipItems) {
       continue;
     }
 
-    const duplicateValues = taxonomy[key].filter(
-      (value, index, values) => values.indexOf(value) !== index,
-    );
+    const duplicateValues = taxonomy[key].filter((value, index, values) => values.indexOf(value) !== index);
     if (duplicateValues.length > 0) {
-      addError(
-        `${paths.taxonomy}: "${key}" has duplicate values: ${[...new Set(duplicateValues)].join(", ")}`,
-      );
+      addError(`${paths.taxonomy}: "${key}" has duplicate values: ${[...new Set(duplicateValues)].join(", ")}`);
     }
   }
 
@@ -188,23 +176,15 @@ function validateTaxonomy(taxonomy, sponsorshipItems) {
   const itemNames = sponsorshipItems.items.map((item) => item.name_zh);
   const taxonomyNames = taxonomy.sponsorship_items ?? [];
 
-  const missingFromTaxonomy = itemNames.filter(
-    (name) => !taxonomyNames.includes(name),
-  );
-  const missingFromSnapshot = taxonomyNames.filter(
-    (name) => !itemNames.includes(name),
-  );
+  const missingFromTaxonomy = itemNames.filter((name) => !taxonomyNames.includes(name));
+  const missingFromSnapshot = taxonomyNames.filter((name) => !itemNames.includes(name));
 
   if (missingFromTaxonomy.length > 0) {
-    addError(
-      `${paths.taxonomy}: sponsorship_items missing snapshot items: ${missingFromTaxonomy.join(", ")}`,
-    );
+    addError(`${paths.taxonomy}: sponsorship_items missing snapshot items: ${missingFromTaxonomy.join(", ")}`);
   }
 
   if (missingFromSnapshot.length > 0) {
-    addError(
-      `${paths.taxonomy}: sponsorship_items not found in snapshot: ${missingFromSnapshot.join(", ")}`,
-    );
+    addError(`${paths.taxonomy}: sponsorship_items not found in snapshot: ${missingFromSnapshot.join(", ")}`);
   }
 
   validateOptionLabels(taxonomy);
@@ -318,11 +298,11 @@ function validateSearchAliases(searchAliases, taxonomy) {
       if (blankCount > 0) {
         addError(`${paths.searchAliases}: ${fieldName}.${value} must not contain blank aliases`);
       }
-      const duplicates = normalizedAliases.filter(
-        (alias, index, values) => alias && values.indexOf(alias) !== index,
-      );
+      const duplicates = normalizedAliases.filter((alias, index, values) => alias && values.indexOf(alias) !== index);
       if (duplicates.length > 0) {
-        addError(`${paths.searchAliases}: ${fieldName}.${value} has duplicate aliases: ${[...new Set(duplicates)].join(", ")}`);
+        addError(
+          `${paths.searchAliases}: ${fieldName}.${value} has duplicate aliases: ${[...new Set(duplicates)].join(", ")}`,
+        );
       }
     }
   }
@@ -378,7 +358,11 @@ function validatePhotoSchemaAiLayers() {
   };
   const seen = new Map();
 
-  if (!photoTableSchema.ai_field_layers || typeof photoTableSchema.ai_field_layers !== "object" || Array.isArray(photoTableSchema.ai_field_layers)) {
+  if (
+    !photoTableSchema.ai_field_layers ||
+    typeof photoTableSchema.ai_field_layers !== "object" ||
+    Array.isArray(photoTableSchema.ai_field_layers)
+  ) {
     addError("data/photo-schema.json: tables.photos.ai_field_layers must be an object");
   }
 
@@ -409,7 +393,9 @@ function validatePhotoSchemaAiLayers() {
     addError("data/photo-schema.json: ai_recall_fields must include scene_tags");
   }
   if (!reviewedRequiredFields.includes("scene_tags")) {
-    addError("data/photo-schema.json: reviewed_required_fields must include scene_tags as the human reviewed completion gate");
+    addError(
+      "data/photo-schema.json: reviewed_required_fields must include scene_tags as the human reviewed completion gate",
+    );
   }
 
   if (!aiValueConstraints || typeof aiValueConstraints !== "object" || Array.isArray(aiValueConstraints)) {
@@ -441,9 +427,7 @@ function validatePhotoRow(row, rowNumber, taxonomy, publicSensitiveContentRules)
   const photo = Object.fromEntries(photoHeaders.map((header, index) => [header, row[index] ?? ""]));
 
   if (row.length !== photoHeaders.length) {
-    addError(
-      `${paths.photos}:${rowNumber} expected ${photoHeaders.length} columns, got ${row.length}`,
-    );
+    addError(`${paths.photos}:${rowNumber} expected ${photoHeaders.length} columns, got ${row.length}`);
   }
 
   for (const field of requiredFields) {
@@ -472,9 +456,7 @@ function validatePhotoRow(row, rowNumber, taxonomy, publicSensitiveContentRules)
 
   for (const field of controlledScalarFields) {
     if (photo[field] && !taxonomy[field]?.includes(photo[field])) {
-      addError(
-        `${formatRow(rowNumber, field)} has unknown value "${photo[field]}"`,
-      );
+      addError(`${formatRow(rowNumber, field)} has unknown value "${photo[field]}"`);
     }
   }
 
@@ -523,9 +505,7 @@ function validateUniquePhotoFields(photoRows) {
 
   photoRows.forEach((row, index) => {
     const rowNumber = index + 2;
-    const photo = Object.fromEntries(
-      photoHeaders.map((header, fieldIndex) => [header, row[fieldIndex] ?? ""]),
-    );
+    const photo = Object.fromEntries(photoHeaders.map((header, fieldIndex) => [header, row[fieldIndex] ?? ""]));
 
     for (const field of Object.keys(seen)) {
       const value = photo[field].trim();
@@ -534,9 +514,7 @@ function validateUniquePhotoFields(photoRows) {
       }
 
       if (seen[field].has(value)) {
-        addError(
-          `${formatRow(rowNumber, field)} duplicates row ${seen[field].get(value)}`,
-        );
+        addError(`${formatRow(rowNumber, field)} duplicates row ${seen[field].get(value)}`);
       } else {
         seen[field].set(value, rowNumber);
       }
@@ -552,9 +530,7 @@ function validateAlbumRow(row, rowNumber) {
   const album = Object.fromEntries(albumHeaders.map((header, index) => [header, row[index] ?? ""]));
 
   if (row.length !== albumHeaders.length) {
-    addError(
-      `${paths.albums}:${rowNumber} expected ${albumHeaders.length} columns, got ${row.length}`,
-    );
+    addError(`${paths.albums}:${rowNumber} expected ${albumHeaders.length} columns, got ${row.length}`);
   }
 
   for (const field of ["album_id", "album_url", "album_title"]) {
@@ -596,9 +572,7 @@ function validateUniqueAlbumFields(albumRows) {
 
   albumRows.forEach((row, index) => {
     const rowNumber = index + 2;
-    const album = Object.fromEntries(
-      albumHeaders.map((header, fieldIndex) => [header, row[fieldIndex] ?? ""]),
-    );
+    const album = Object.fromEntries(albumHeaders.map((header, fieldIndex) => [header, row[fieldIndex] ?? ""]));
 
     for (const field of Object.keys(seen)) {
       const value = album[field].trim();
@@ -607,9 +581,7 @@ function validateUniqueAlbumFields(albumRows) {
       }
 
       if (seen[field].has(value)) {
-        addError(
-          `${formatAlbumRow(rowNumber, field)} duplicates row ${seen[field].get(value)}`,
-        );
+        addError(`${formatAlbumRow(rowNumber, field)} duplicates row ${seen[field].get(value)}`);
       } else {
         seen[field].set(value, rowNumber);
       }
@@ -622,14 +594,10 @@ function formatImportBatchRow(rowNumber, field) {
 }
 
 function validateImportBatchRow(row, rowNumber) {
-  const batch = Object.fromEntries(
-    importBatchHeaders.map((header, index) => [header, row[index] ?? ""]),
-  );
+  const batch = Object.fromEntries(importBatchHeaders.map((header, index) => [header, row[index] ?? ""]));
 
   if (row.length !== importBatchHeaders.length) {
-    addError(
-      `${paths.importBatches}:${rowNumber} expected ${importBatchHeaders.length} columns, got ${row.length}`,
-    );
+    addError(`${paths.importBatches}:${rowNumber} expected ${importBatchHeaders.length} columns, got ${row.length}`);
   }
 
   for (const field of [
@@ -675,9 +643,7 @@ function validateUniqueImportBatchFields(importBatchRows) {
 
   importBatchRows.forEach((row, index) => {
     const rowNumber = index + 2;
-    const batch = Object.fromEntries(
-      importBatchHeaders.map((header, fieldIndex) => [header, row[fieldIndex] ?? ""]),
-    );
+    const batch = Object.fromEntries(importBatchHeaders.map((header, fieldIndex) => [header, row[fieldIndex] ?? ""]));
     const value = batch.batch_id.trim();
 
     if (!value) {
@@ -692,7 +658,16 @@ function validateUniqueImportBatchFields(importBatchRows) {
   });
 }
 
-const [albumsText, importBatchesText, photosText, publicSensitiveContentRulesText, searchAliasesText, taxonomyText, validationMessagesText, sponsorshipItemsText] = await Promise.all([
+const [
+  albumsText,
+  importBatchesText,
+  photosText,
+  publicSensitiveContentRulesText,
+  searchAliasesText,
+  taxonomyText,
+  validationMessagesText,
+  sponsorshipItemsText,
+] = await Promise.all([
   readFile(paths.albums, "utf8"),
   readFile(paths.importBatches, "utf8"),
   readFile(paths.photos, "utf8"),

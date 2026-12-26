@@ -39,7 +39,9 @@ function parseArgs(argv) {
 
   if (!options.help) {
     if (options.command === "analytics:dimensions:check" && options.write) {
-      throw new Error("analytics:dimensions:check is always dry-run. Use pnpm analytics:dimensions:sync -- --write to create missing dimensions.");
+      throw new Error(
+        "analytics:dimensions:check is always dry-run. Use pnpm analytics:dimensions:sync -- --write to create missing dimensions.",
+      );
     }
     options.propertyId = normalizePropertyId(options.propertyId);
     if (!options.propertyId) {
@@ -76,13 +78,19 @@ function validateCustomDimension(entry, index) {
   const scope = String(entry.scope ?? "").trim();
 
   if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(parameterName)) {
-    throw new Error(`${path}.parameterName must start with a letter and use only letters, numbers, or underscore, up to 40 chars`);
+    throw new Error(
+      `${path}.parameterName must start with a letter and use only letters, numbers, or underscore, up to 40 chars`,
+    );
   }
   if (blockedParameterNames.has(parameterName)) {
-    throw new Error(`${path}.parameterName "${parameterName}" is intentionally not registered as a GA4 custom dimension because it is high-cardinality or unstable`);
+    throw new Error(
+      `${path}.parameterName "${parameterName}" is intentionally not registered as a GA4 custom dimension because it is high-cardinality or unstable`,
+    );
   }
   if (!/^[A-Za-z][A-Za-z0-9_ ]{0,81}$/.test(displayName)) {
-    throw new Error(`${path}.displayName must start with a letter and use only letters, numbers, spaces, or underscore, up to 82 chars`);
+    throw new Error(
+      `${path}.displayName must start with a letter and use only letters, numbers, spaces, or underscore, up to 82 chars`,
+    );
   }
   if (description.length > 150) {
     throw new Error(`${path}.description must be 150 characters or less`);
@@ -136,15 +144,15 @@ async function listCustomDimensions(analyticsAdmin, parent) {
 
 function compareDimensions(expected, existing) {
   const existingByParameterName = new Map(
-    existing
-      .filter((dimension) => dimension.parameterName)
-      .map((dimension) => [dimension.parameterName, dimension]),
+    existing.filter((dimension) => dimension.parameterName).map((dimension) => [dimension.parameterName, dimension]),
   );
   const expectedParameterNames = new Set(expected.map((dimension) => dimension.parameterName));
 
   return {
     existingExpected: expected.filter((dimension) => existingByParameterName.has(dimension.parameterName)),
-    extra: existing.filter((dimension) => dimension.parameterName && !expectedParameterNames.has(dimension.parameterName)),
+    extra: existing.filter(
+      (dimension) => dimension.parameterName && !expectedParameterNames.has(dimension.parameterName),
+    ),
     missing: expected.filter((dimension) => !existingByParameterName.has(dimension.parameterName)),
   };
 }
@@ -172,7 +180,9 @@ async function createMissingDimensions(analyticsAdmin, parent, missing) {
       parent,
       requestBody: dimension,
     });
-    console.log(`Created ${response.data.parameterName ?? dimension.parameterName}: ${response.data.name ?? "(no resource name returned)"}`);
+    console.log(
+      `Created ${response.data.parameterName ?? dimension.parameterName}: ${response.data.name ?? "(no resource name returned)"}`,
+    );
   }
 }
 

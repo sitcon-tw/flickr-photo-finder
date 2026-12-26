@@ -21,12 +21,14 @@ const visualDescriptionShortWarningLength = 24;
 const visualDescriptionMaxRecommendedLength = 80;
 const visualDescriptionSimilarityThreshold = 0.75;
 const reasonTemplatePattern = /推測值|預設為|照片方向預設|圖片尺寸為|一般而言/;
-const nonVisualLanguagePattern = /推測|可能是|應該是|預設|通常|一般而言|如圖|如題|推測值|畫面尺寸為\s*\d+\s*x\s*\d+|圖片尺寸為\s*\d+\s*x\s*\d+/i;
+const nonVisualLanguagePattern =
+  /推測|可能是|應該是|預設|通常|一般而言|如圖|如題|推測值|畫面尺寸為\s*\d+\s*x\s*\d+|圖片尺寸為\s*\d+\s*x\s*\d+/i;
 const tentativeVisualLanguagePattern = /似乎|看起來像|疑似|大概|約略|約為/;
 const nonVisiblePurposeLanguagePattern =
   /適合|可用於|可作為|象徵|展現(?:出)?|代表(?:了)?|呈現(?:出)?.*(?:精神|氛圍|成果|價值)|宣傳|推廣/;
 const sponsorshipVisualLanguagePattern = /贊助|スポンサー|sponsor|Sponsor|品牌露出|廠商|Logo\s*牆|標誌牆/;
-const batchComparisonVisualLanguagePattern = /第\s*\d+\s*張|第[一二三四五六七八九十百]+張|同批|鄰近照片|相近照片|相似場景|不同構圖線索|比鄰近|能和.*區分|和.*照片.*區分/;
+const batchComparisonVisualLanguagePattern =
+  /第\s*\d+\s*張|第[一二三四五六七八九十百]+張|同批|鄰近照片|相近照片|相似場景|不同構圖線索|比鄰近|能和.*區分|和.*照片.*區分/;
 const genericFrameVisualLanguagePattern = /畫面呈現[^。]*?(?:情境|狀態|氛圍)|呈現[^。]*?(?:情境|狀態|氛圍)/;
 const genericHumanInteractionPattern = /(?:有人|人物|人們|多位人物|多名參與者|參與者|與會者|互動|交流|交談|討論)/g;
 const searchNegationVisualLanguagePattern =
@@ -37,11 +39,17 @@ const specificVisualPattern =
   /桌|椅|旗|布條|背板|看板|投影|螢幕|講台|麥克風|相機|鏡頭|手機|筆電|餐點|茶點|炸雞|披薩|飲料|盤|碗|杯|袋|背包|證件|掛繩|海報|立牌|紙張|紙盒|線材|白板|黑板|文字|標誌|logo|Logo|SITCON|左側|右側|前景|背景|中央|牆面|門口|入口|走廊|舞台|攤位/;
 const negativeSpaceLocationPattern =
   /留白|放字|空白|空曠|大片|寬闊|左側|右側|上方|下方|前景|背景|牆面|白牆|地面|投影區|旁邊|邊緣/;
-const cropPreservationPattern = /裁切|保留|不會切|不切|避開|完整|主體|臉|頭|文字|Logo|logo|標誌|螢幕|投影|手勢|人物|物件|邊緣|置中|左右|上下|直式|橫幅|方形|比例/;
-const visualEvidenceFields = new Set([...allowedAiFields].filter((field) => !["curation_status", "orientation"].includes(field)));
+const cropPreservationPattern =
+  /裁切|保留|不會切|不切|避開|完整|主體|臉|頭|文字|Logo|logo|標誌|螢幕|投影|手勢|人物|物件|邊緣|置中|左右|上下|直式|橫幅|方形|比例/;
+const visualEvidenceFields = new Set(
+  [...allowedAiFields].filter((field) => !["curation_status", "orientation"].includes(field)),
+);
 const visualDescriptionSearchTokenGroups = [
   ["people", /人|人物|講者|學員|會眾|工作人員|志工|參與者|主持人|學生|小朋友|孩童|青年|男子|女子|攝影者/],
-  ["object", /桌|椅|旗|布條|背板|看板|投影|螢幕|講台|麥克風|相機|鏡頭|手機|筆電|餐點|茶點|炸雞|披薩|飲料|盤|碗|杯|袋|背包|證件|掛繩|海報|立牌|紙張|紙盒|線材/],
+  [
+    "object",
+    /桌|椅|旗|布條|背板|看板|投影|螢幕|講台|麥克風|相機|鏡頭|手機|筆電|餐點|茶點|炸雞|披薩|飲料|盤|碗|杯|袋|背包|證件|掛繩|海報|立牌|紙張|紙盒|線材/,
+  ],
   ["action", /站|坐|拿|看|聽|交談|說明|拍攝|排隊|合照|操作|書寫|指向|展示|討論|走|舉手|低頭|圍著/],
   ["text", /文字|字樣|標誌|標示|logo|Logo|SITCON|投影片|白板|黑板|手寫|標題|看板/],
   ["spatial", /前景|背景|左側|右側|中央|旁邊|前方|後方|桌上|牆面|門口|入口|走廊|教室|會場|舞台|攤位|戶外|室內/],
@@ -255,9 +263,7 @@ function nonSpaceLength(value) {
 }
 
 function visualDescriptionSearchTokenGroupCount(value) {
-  return visualDescriptionSearchTokenGroups
-    .filter(([, pattern]) => pattern.test(value))
-    .length;
+  return visualDescriptionSearchTokenGroups.filter(([, pattern]) => pattern.test(value)).length;
 }
 
 function visualDescriptionNearDuplicateBucket(value) {
@@ -317,9 +323,9 @@ export function visualDescriptionQualityWarningsForItem(item) {
     });
   }
   if (
-    sponsorshipVisualLanguagePattern.test(value)
-    && (!Array.isArray(item.fields.sponsorship_items?.value) || item.fields.sponsorship_items.value.length === 0)
-    && (!Array.isArray(item.fields.sponsorship_tags?.value) || item.fields.sponsorship_tags.value.length === 0)
+    sponsorshipVisualLanguagePattern.test(value) &&
+    (!Array.isArray(item.fields.sponsorship_items?.value) || item.fields.sponsorship_items.value.length === 0) &&
+    (!Array.isArray(item.fields.sponsorship_tags?.value) || item.fields.sponsorship_tags.value.length === 0)
   ) {
     warnings.push({
       kind: "unsupported-sponsorship",
@@ -345,7 +351,8 @@ export function visualDescriptionQualityWarningsForItem(item) {
   if (genericHumanMatches.length >= 2 && !specificVisualPattern.test(value)) {
     warnings.push({
       kind: "generic-human-interaction",
-      message: "description relies on generic people or interaction words without concrete objects, text, or spatial details",
+      message:
+        "description relies on generic people or interaction words without concrete objects, text, or spatial details",
       photoId: item.photo_id,
     });
   }
@@ -388,13 +395,11 @@ export function designMetadataQualityWarningsForItem(item) {
   const negativeSpaceText = `${visualText} ${textForProposal(item, "has_negative_space")}`.trim();
   const safeCropReason = String(item.fields.safe_crop?.reason ?? "");
 
-  if (
-    recommendedUses.includes("網站橫幅")
-    && (hasNegativeSpace !== true || !safeCropValues.includes("16:9"))
-  ) {
+  if (recommendedUses.includes("網站橫幅") && (hasNegativeSpace !== true || !safeCropValues.includes("16:9"))) {
     warnings.push({
       kind: "website-banner-missing-layout-support",
-      message: "recommended_uses includes website banner without both has_negative_space=true and safe_crop including 16:9",
+      message:
+        "recommended_uses includes website banner without both has_negative_space=true and safe_crop including 16:9",
       photoId: item.photo_id,
     });
   }
@@ -435,11 +440,7 @@ function validateVisualDescription(photoId, value, errors) {
   }
   if (nonVisualLanguagePattern.test(value)) {
     errors.push(
-      formatFieldError(
-        photoId,
-        "visual_description",
-        "value uses uncertain, template, or non-visual language",
-      ),
+      formatFieldError(photoId, "visual_description", "value uses uncertain, template, or non-visual language"),
     );
   }
   if (!concreteVisualPattern.test(value)) {
@@ -510,9 +511,7 @@ function validateBatchDesignMetadataQuality(proposals, warnings) {
   for (const [kind, photoIds] of byKind.entries()) {
     const sampleIds = photoIds.slice(0, 10).join(", ");
     const suffix = photoIds.length > 10 ? ", ..." : "";
-    warnings.push(
-      `design metadata: ${labels.get(kind) ?? kind} for ${photoIds.length} photos (${sampleIds}${suffix})`,
-    );
+    warnings.push(`design metadata: ${labels.get(kind) ?? kind} for ${photoIds.length} photos (${sampleIds}${suffix})`);
   }
 }
 
@@ -525,17 +524,19 @@ function validateTaxonomyValue(photoId, field, value, taxonomy, errors) {
 function validateFieldValue(photoId, field, value, taxonomy, fieldSchema, errors) {
   const constraints = aiValueConstraints[field] ?? {};
   if (Array.isArray(constraints.allowed_values) && !constraints.allowed_values.includes(value)) {
-    const message = field === "curation_status"
-      ? "AI proposals may only set ai_labeled"
-      : `AI proposals may only set ${constraints.allowed_values.join(", ")}`;
+    const message =
+      field === "curation_status"
+        ? "AI proposals may only set ai_labeled"
+        : `AI proposals may only set ${constraints.allowed_values.join(", ")}`;
     errors.push(formatFieldError(photoId, field, message));
     return;
   }
 
   if (Array.isArray(constraints.disallowed_values) && constraints.disallowed_values.includes(value)) {
-    const message = field === "public_use_status" && value === "approved"
-      ? "AI proposals must not set approved"
-      : `AI proposals must not set ${value}`;
+    const message =
+      field === "public_use_status" && value === "approved"
+        ? "AI proposals must not set approved"
+        : `AI proposals must not set ${value}`;
     errors.push(formatFieldError(photoId, field, message));
     return;
   }
@@ -566,7 +567,9 @@ function validateFieldValue(photoId, field, value, taxonomy, fieldSchema, errors
     }
     const duplicateValues = value.filter((item, index) => value.indexOf(item) !== index);
     if (duplicateValues.length > 0) {
-      errors.push(formatFieldError(photoId, field, `value has duplicates: ${[...new Set(duplicateValues)].join(", ")}`));
+      errors.push(
+        formatFieldError(photoId, field, `value has duplicates: ${[...new Set(duplicateValues)].join(", ")}`),
+      );
     }
     if (controlledListFields.includes(field)) {
       for (const item of value) {
@@ -723,16 +726,20 @@ function validateBatchReasonQuality(proposals, warnings) {
     if (cluster.length < 2) {
       return;
     }
-    const key = cluster.map((item) => item.photoId).sort().join("\0");
+    const key = cluster
+      .map((item) => item.photoId)
+      .sort()
+      .join("\0");
     if (reportedClusterKeys.has(key)) {
       return;
     }
     reportedClusterKeys.add(key);
-    const sampleIds = cluster.slice(0, 10).map((item) => item.photoId).join(", ");
+    const sampleIds = cluster
+      .slice(0, 10)
+      .map((item) => item.photoId)
+      .join(", ");
     const suffix = cluster.length > 10 ? ", ..." : "";
-    warnings.push(
-      `visual_description: ${label} for ${cluster.length} photos (${sampleIds}${suffix})`,
-    );
+    warnings.push(`visual_description: ${label} for ${cluster.length} photos (${sampleIds}${suffix})`);
   };
 
   for (const cluster of duplicateClusters.values()) {
@@ -813,9 +820,7 @@ function validateBaselineCoverage(proposals, warnings) {
   for (const [field, photoIds] of missingByField.entries()) {
     const sampleIds = photoIds.slice(0, 10).join(", ");
     const suffix = photoIds.length > 10 ? ", ..." : "";
-    warnings.push(
-      `${field}: missing AI baseline field for ${photoIds.length} photos (${sampleIds}${suffix})`,
-    );
+    warnings.push(`${field}: missing AI baseline field for ${photoIds.length} photos (${sampleIds}${suffix})`);
   }
 }
 

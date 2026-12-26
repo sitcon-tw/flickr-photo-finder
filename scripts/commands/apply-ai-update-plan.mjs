@@ -291,7 +291,9 @@ function printPlan(cellPlan, { summaryOnly, write }) {
   }
   if (!summaryOnly) {
     for (const update of cellPlan.updates) {
-      console.log(`  - ${update.range}: ${update.photo_id}.${update.field} "${update.actual_current_value}" -> "${update.proposed_value}"`);
+      console.log(
+        `  - ${update.range}: ${update.photo_id}.${update.field} "${update.actual_current_value}" -> "${update.proposed_value}"`,
+      );
     }
   }
   if (cellPlan.blockers.length > 0) {

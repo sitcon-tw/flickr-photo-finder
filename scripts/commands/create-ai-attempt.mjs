@@ -209,7 +209,9 @@ async function prepareImages(sourceDir, attemptDir, options) {
       await hardlinkTree(sourceImagesDir, attemptImagesDir);
       return "hardlink";
     } catch (error) {
-      throw new Error(`Could not link images; rerun with --copy-images to copy them instead: ${error.message}`, { cause: error });
+      throw new Error(`Could not link images; rerun with --copy-images to copy them instead: ${error.message}`, {
+        cause: error,
+      });
     }
   }
 }
@@ -292,8 +294,12 @@ async function main() {
   console.log(`- attempt id: ${result.attemptId}`);
   console.log(`- images: ${result.imagesMode}`);
   console.log(`- prompt: ${result.promptPath}`);
-  console.log(`- next: give ai-labeling-prompt.md and this attempt directory to the model. Direct attempts should write per-photo artifacts under photo-artifacts/, then run pnpm ai:artifacts:merge -- --run-dir ${result.attemptDir} and pnpm ai:review -- --run-dir ${result.attemptDir}`);
-  console.log("- large attempts: use pnpm ai:shard:prepare and keep intermediate shard files under /tmp before the final merge.");
+  console.log(
+    `- next: give ai-labeling-prompt.md and this attempt directory to the model. Direct attempts should write per-photo artifacts under photo-artifacts/, then run pnpm ai:artifacts:merge -- --run-dir ${result.attemptDir} and pnpm ai:review -- --run-dir ${result.attemptDir}`,
+  );
+  console.log(
+    "- large attempts: use pnpm ai:shard:prepare and keep intermediate shard files under /tmp before the final merge.",
+  );
 }
 
 try {

@@ -1,10 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { parseArgs as parseNodeArgs } from "node:util";
-import {
-  codexMetricsHealth,
-  formatCodexUsage,
-  updateCodexRunMetrics,
-} from "../lib/ai/codex-run-metrics.mjs";
+import { codexMetricsHealth, formatCodexUsage, updateCodexRunMetrics } from "../lib/ai/codex-run-metrics.mjs";
 
 function printUsage() {
   console.log(`Usage:
@@ -77,7 +73,10 @@ function parseArgs(argv) {
     if (!options.summary && !options.markStart && !options.markEnd && !options.startedAt && !options.completedAt) {
       throw new Error("Use --mark-start, --mark-end, --started-at, --completed-at, or --summary");
     }
-    for (const [name, value] of [["--started-at", options.startedAt], ["--completed-at", options.completedAt]]) {
+    for (const [name, value] of [
+      ["--started-at", options.startedAt],
+      ["--completed-at", options.completedAt],
+    ]) {
       if (value && Number.isNaN(Date.parse(value))) {
         throw new Error(`${name} must be parseable by Date.parse`);
       }

@@ -50,7 +50,7 @@ function assertKnownField(errors, fields, path, fieldName) {
 }
 
 function assertKnownTaxonomyValue(errors, taxonomy, path, fieldName, value) {
-  const values = fieldName === "has_negative_space" ? booleanValues : taxonomy[fieldName] ?? [];
+  const values = fieldName === "has_negative_space" ? booleanValues : (taxonomy[fieldName] ?? []);
   if (!values.includes(value)) {
     errors.push(`${path} references unknown ${fieldName} value "${value}"`);
   }
@@ -63,9 +63,21 @@ function validateFilterRegistry(errors, registry, fields, taxonomy, albumFields)
     return;
   }
 
-  addDuplicateErrors(errors, "pages.filters[].key", filters.map((filter) => filter.key));
-  addDuplicateErrors(errors, "pages.filters[].control", filters.map((filter) => filter.control));
-  addDuplicateErrors(errors, "pages.filters[].urlKey", filters.map((filter) => filter.urlKey));
+  addDuplicateErrors(
+    errors,
+    "pages.filters[].key",
+    filters.map((filter) => filter.key),
+  );
+  addDuplicateErrors(
+    errors,
+    "pages.filters[].control",
+    filters.map((filter) => filter.control),
+  );
+  addDuplicateErrors(
+    errors,
+    "pages.filters[].urlKey",
+    filters.map((filter) => filter.urlKey),
+  );
 
   for (const filter of filters) {
     const path = `pages.filters.${filter.key || "(missing key)"}`;
@@ -100,10 +112,7 @@ function validatePrimaryFilters(errors, registry) {
     ...Object.fromEntries(
       (registry.pages?.taskModes ?? [])
         .filter((task) => task.primaryFilters !== undefined)
-        .map((task) => [
-          `pages.taskModes.${task.id || "(missing id)"}.primaryFilters`,
-          task.primaryFilters ?? [],
-        ]),
+        .map((task) => [`pages.taskModes.${task.id || "(missing id)"}.primaryFilters`, task.primaryFilters ?? []]),
     ),
   };
 
@@ -125,7 +134,11 @@ function validatePrimaryFilters(errors, registry) {
 
 function validateTaskModes(errors, registry, taxonomy) {
   const taskModes = registry.pages?.taskModes ?? [];
-  addDuplicateErrors(errors, "pages.taskModes[].id", taskModes.map((task) => task.id));
+  addDuplicateErrors(
+    errors,
+    "pages.taskModes[].id",
+    taskModes.map((task) => task.id),
+  );
 
   const valueFields = [
     ["recommendedUses", "recommended_uses"],
@@ -193,7 +206,22 @@ function validateAnalyticsParams(errors, registry, ga4Dimensions) {
     }
   }
   const filterKeys = new Set((registry.pages?.filters ?? []).map((filter) => filter.key));
-  for (const key of ["album", "collection", "curationStatus", "mood", "orientation", "peopleCount", "priority", "publicStatus", "safeCrop", "scene", "sponsorshipItem", "sponsorshipTag", "subjectType", "use"]) {
+  for (const key of [
+    "album",
+    "collection",
+    "curationStatus",
+    "mood",
+    "orientation",
+    "peopleCount",
+    "priority",
+    "publicStatus",
+    "safeCrop",
+    "scene",
+    "sponsorshipItem",
+    "sponsorshipTag",
+    "subjectType",
+    "use",
+  ]) {
     if (!filterKeys.has(key)) {
       errors.push(`analytics expects filter key "${key}" but registry does not define it`);
     }
@@ -209,7 +237,9 @@ async function validateGeneratedConfig(errors, registry) {
     return;
   }
   if (!generatedText.includes("interfaceRegistry")) {
-    errors.push(`${paths.generatedConfig} does not include interfaceRegistry; run pnpm apps-script:build-config after updating the generator`);
+    errors.push(
+      `${paths.generatedConfig} does not include interfaceRegistry; run pnpm apps-script:build-config after updating the generator`,
+    );
     return;
   }
   const match = generatedText.match(/var SITCON_PHOTO_FINDER_CONFIG = ([\s\S]*);\s*$/);
@@ -219,7 +249,9 @@ async function validateGeneratedConfig(errors, registry) {
   }
   const generatedConfig = JSON.parse(match[1]);
   if (JSON.stringify(generatedConfig.interfaceRegistry ?? null) !== JSON.stringify(registry)) {
-    errors.push(`${paths.generatedConfig} is out of date with ${paths.registry}; run pnpm apps-script:build-config and commit the result`);
+    errors.push(
+      `${paths.generatedConfig} is out of date with ${paths.registry}; run pnpm apps-script:build-config and commit the result`,
+    );
   }
 }
 
@@ -234,7 +266,13 @@ async function main() {
   const photoFields = schema.tables?.photos?.fields ?? [];
   const fieldNames = new Set(photoFields.map((field) => field.name));
 
-  validateFilterRegistry(errors, registry, fieldNames, taxonomy, new Set(schema.tables.albums.fields.map((field) => field.name)));
+  validateFilterRegistry(
+    errors,
+    registry,
+    fieldNames,
+    taxonomy,
+    new Set(schema.tables.albums.fields.map((field) => field.name)),
+  );
   validatePrimaryFilters(errors, registry);
   validateTaskModes(errors, registry, taxonomy);
   validateFieldSets(errors, registry, fieldNames);

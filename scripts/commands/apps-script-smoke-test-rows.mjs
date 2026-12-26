@@ -158,7 +158,11 @@ function buildSmokeTestRows(runId) {
     makeRow(runId, { photo_id: makeTestId(runId, "bad_scalar_taxonomy"), orientation: "diagonal" }),
     makeRow(runId, { photo_id: makeTestId(runId, "bad_boolean"), has_negative_space: "maybe" }),
     makeRow(runId, { photo_id: makeTestId(runId, "bad_url"), photo_url: "abc" }),
-    makeRow(runId, { photo_id: makeTestId(runId, "reviewed_missing_required"), curation_status: "reviewed", subject_type: "" }),
+    makeRow(runId, {
+      photo_id: makeTestId(runId, "reviewed_missing_required"),
+      curation_status: "reviewed",
+      subject_type: "",
+    }),
   ];
 }
 
@@ -270,7 +274,9 @@ async function main() {
   if (options.action === "append") {
     if (matches.length > 0) {
       printMatches(matches);
-      throw new Error(`Smoke-test rows for run "${options.runId}" already exist; delete them before appending new rows`);
+      throw new Error(
+        `Smoke-test rows for run "${options.runId}" already exist; delete them before appending new rows`,
+      );
     }
 
     const testRows = buildSmokeTestRows(options.runId);
@@ -298,7 +304,11 @@ async function main() {
       console.log("No changes written. Re-run with --write to delete rows.");
       return;
     }
-    await deleteRows(sheets, options.spreadsheetId, matches.map((match) => match.rowNumber));
+    await deleteRows(
+      sheets,
+      options.spreadsheetId,
+      matches.map((match) => match.rowNumber),
+    );
     console.log(`Deleted rows: ${matches.map((match) => match.rowNumber).join(", ") || "none"}`);
   }
 }

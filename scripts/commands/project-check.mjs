@@ -115,9 +115,7 @@ function runCommand(command, args) {
 }
 
 async function checkSyntax() {
-  const files = (
-    await Promise.all(syntaxRoots.map(({ dir, extension }) => collectFiles(dir, extension)))
-  )
+  const files = (await Promise.all(syntaxRoots.map(({ dir, extension }) => collectFiles(dir, extension))))
     .flat()
     .sort();
 

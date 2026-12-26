@@ -211,7 +211,9 @@ async function inspectRun(runDir, currentPromptHash) {
   };
 
   if (!proposals) {
-    warnings.push("metadata-proposals.json is missing; expert review can still inspect setup, but proposal quality evidence is unavailable.");
+    warnings.push(
+      "metadata-proposals.json is missing; expert review can still inspect setup, but proposal quality evidence is unavailable.",
+    );
   } else {
     try {
       const result = await validateAiProposals({ proposalsPath: proposalPath, runDir });
@@ -237,24 +239,28 @@ async function inspectRun(runDir, currentPromptHash) {
   if (!reviewSummaryExists) {
     warnings.push("metadata-review-summary.md is missing; run pnpm ai:review before relying on Review Focus evidence.");
   } else if (reviewSummaryStale) {
-    warnings.push("metadata-review-summary.md is older than metadata-proposals.json; rerun pnpm ai:review before quality comparison.");
+    warnings.push(
+      "metadata-review-summary.md is older than metadata-proposals.json; rerun pnpm ai:review before quality comparison.",
+    );
   }
 
   if (!manifest.prompt_template_sha256) {
     warnings.push("manifest.json does not record prompt_template_sha256; prompt version is unknown.");
   } else if (manifest.prompt_template_sha256 !== currentPromptHash) {
-    warnings.push(`manifest prompt hash ${shortHash(manifest.prompt_template_sha256)} differs from current repo prompt ${shortHash(currentPromptHash)}.`);
+    warnings.push(
+      `manifest prompt hash ${shortHash(manifest.prompt_template_sha256)} differs from current repo prompt ${shortHash(currentPromptHash)}.`,
+    );
   }
 
   return {
     attempt: attempt
       ? {
-        base_run_id: attempt.base_run_id || "",
-        label: attempt.label || "",
-        model: attempt.model || "",
-        round: attempt.round ?? "",
-        source_run_id: attempt.source_run_id || "",
-      }
+          base_run_id: attempt.base_run_id || "",
+          label: attempt.label || "",
+          model: attempt.model || "",
+          round: attempt.round ?? "",
+          source_run_id: attempt.source_run_id || "",
+        }
       : null,
     base_run_id: defaultRunBaseId(manifest, attempt),
     dir: runDir,
@@ -373,9 +379,10 @@ JSON review 建議使用：
 }
 
 function reportCommand(runDirs) {
-  const command = runDirs.length > 1
-    ? ["pnpm", "ai:report", "--", "--runs", ...runDirs]
-    : ["pnpm", "ai:report", "--", "--run", runDirs[0]];
+  const command =
+    runDirs.length > 1
+      ? ["pnpm", "ai:report", "--", "--runs", ...runDirs]
+      : ["pnpm", "ai:report", "--", "--run", runDirs[0]];
   return command.join(" ");
 }
 
@@ -393,12 +400,9 @@ function runSearch({ outputPath, queriesPath, runDir, scoring, top }) {
     String(top),
   ];
   const result = spawnSync("pnpm", args, { encoding: "utf8" });
-  const text = [
-    `$ pnpm ${args.join(" ")}`,
-    "",
-    result.stdout || "",
-    result.stderr ? `\nSTDERR:\n${result.stderr}` : "",
-  ].join("\n").trim();
+  const text = [`$ pnpm ${args.join(" ")}`, "", result.stdout || "", result.stderr ? `\nSTDERR:\n${result.stderr}` : ""]
+    .join("\n")
+    .trim();
   return writeFile(outputPath, `${text}\n`).then(() => ({
     command: `pnpm ${args.join(" ")}`,
     output_path: outputPath,
@@ -512,26 +516,30 @@ function normalizeReviewProvenance(value) {
   return {
     independent_evidence_read: value.independent_evidence_read ?? value.independentEvidenceRead ?? "",
     notes: typeof value.notes === "string" ? value.notes : "",
-    reviewer_id: typeof value.reviewer_id === "string"
-      ? value.reviewer_id
-      : typeof value.reviewerId === "string"
-        ? value.reviewerId
-        : "",
-    reviewer_type: typeof value.reviewer_type === "string"
-      ? value.reviewer_type
-      : typeof value.reviewerType === "string"
-        ? value.reviewerType
-        : "",
-    session_id: typeof value.session_id === "string"
-      ? value.session_id
-      : typeof value.sessionId === "string"
-        ? value.sessionId
-        : "",
-    shared_context_with: typeof value.shared_context_with === "string"
-      ? value.shared_context_with
-      : typeof value.sharedContextWith === "string"
-        ? value.sharedContextWith
-        : "",
+    reviewer_id:
+      typeof value.reviewer_id === "string"
+        ? value.reviewer_id
+        : typeof value.reviewerId === "string"
+          ? value.reviewerId
+          : "",
+    reviewer_type:
+      typeof value.reviewer_type === "string"
+        ? value.reviewer_type
+        : typeof value.reviewerType === "string"
+          ? value.reviewerType
+          : "",
+    session_id:
+      typeof value.session_id === "string"
+        ? value.session_id
+        : typeof value.sessionId === "string"
+          ? value.sessionId
+          : "",
+    shared_context_with:
+      typeof value.shared_context_with === "string"
+        ? value.shared_context_with
+        : typeof value.sharedContextWith === "string"
+          ? value.sharedContextWith
+          : "",
   };
 }
 
@@ -539,11 +547,12 @@ function reviewProvenanceSummary(provenance) {
   const type = provenance?.reviewer_type || "not-declared";
   const reviewer = provenance?.reviewer_id || "";
   const session = provenance?.session_id || "";
-  const independent = provenance?.independent_evidence_read === true
-    ? "yes"
-    : provenance?.independent_evidence_read === false
-      ? "no"
-      : "not-declared";
+  const independent =
+    provenance?.independent_evidence_read === true
+      ? "yes"
+      : provenance?.independent_evidence_read === false
+        ? "no"
+        : "not-declared";
   const shared = provenance?.shared_context_with || "";
   const parts = [`type=${type}`, `independent_evidence_read=${independent}`];
   if (reviewer) {
@@ -563,7 +572,9 @@ async function readExpertReview(path) {
   if (path.endsWith(".json")) {
     const parsed = JSON.parse(text);
     return {
-      actionable_recommendations: Array.isArray(parsed.actionable_recommendations) ? parsed.actionable_recommendations : [],
+      actionable_recommendations: Array.isArray(parsed.actionable_recommendations)
+        ? parsed.actionable_recommendations
+        : [],
       content: text,
       format: "json",
       path,
@@ -601,15 +612,17 @@ function renderDecisionPackage({ expertReviews, inputManifest, reportLinks, revi
   ];
 
   for (const run of inputManifest.runs ?? []) {
-    lines.push([
-      `\`${run.manifest.run_id}\``,
-      run.producer?.name || "",
-      run.validation?.item_count ?? 0,
-      run.validation?.status || "",
-      run.validation?.warning_count ?? 0,
-      shortHash(run.manifest.prompt_template_sha256),
-      run.warnings?.length ? `${run.warnings.length} warning(s)` : "",
-    ].join(" | "));
+    lines.push(
+      [
+        `\`${run.manifest.run_id}\``,
+        run.producer?.name || "",
+        run.validation?.item_count ?? 0,
+        run.validation?.status || "",
+        run.validation?.warning_count ?? 0,
+        shortHash(run.manifest.prompt_template_sha256),
+        run.warnings?.length ? `${run.warnings.length} warning(s)` : "",
+      ].join(" | "),
+    );
   }
 
   lines.push("", "## Package Warnings", "");
@@ -625,10 +638,7 @@ function renderDecisionPackage({ expertReviews, inputManifest, reportLinks, revi
   if (expertReviews.length === 0) {
     lines.push("- No expert review files found under `expert-reviews/` yet.");
   } else {
-    lines.push(
-      "| role | provenance |",
-      "| --- | --- |",
-    );
+    lines.push("| role | provenance |", "| --- | --- |");
     for (const review of expertReviews) {
       lines.push(`| ${review.role} | ${reviewProvenanceSummary(review.review_provenance)} |`);
     }
@@ -746,9 +756,4 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
 }
 
-export {
-  compileDecisionPackage,
-  expertRoles,
-  parseArgs,
-  prepareReviewPackage,
-};
+export { compileDecisionPackage, expertRoles, parseArgs, prepareReviewPackage };

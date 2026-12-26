@@ -15,17 +15,7 @@ const scanRoots = [
   "fixtures/ai-proposals/README.md",
   ".github",
 ];
-const textExtensions = new Set([
-  ".css",
-  ".html",
-  ".js",
-  ".json",
-  ".md",
-  ".mjs",
-  ".txt",
-  ".yml",
-  ".yaml",
-]);
+const textExtensions = new Set([".css", ".html", ".js", ".json", ".md", ".mjs", ".txt", ".yml", ".yaml"]);
 const ignoredPaths = new Set([
   "scripts/commands/check-language-governance.mjs",
   // Fixed CFS snapshot text may preserve upstream wording; do not treat it as repo-authored docs.
@@ -36,7 +26,8 @@ const relativeWordingRules = [
   {
     id: "relative-state-zh",
     pattern: /最新|新版|新版本|舊版|舊版本|較新版|較新版本|較舊版|較舊版本|新格式|舊格式|目前版本|現行版本/,
-    guidance: "Use concrete wording such as a dated version, prompt hash, schema version, header shape, target name, or current repo source.",
+    guidance:
+      "Use concrete wording such as a dated version, prompt hash, schema version, header shape, target name, or current repo source.",
   },
   {
     id: "relative-state-en",
@@ -94,12 +85,14 @@ const deprecatedLabelingTerminologyRules = [
   {
     id: "deprecated-ai-labeling-draft-label",
     pattern: /\bdraft[- ]label(?:ing|s|ed)?\b/i,
-    guidance: "Avoid low-commitment draft labeling language; describe the result as AI metadata candidates or pending human review.",
+    guidance:
+      "Avoid low-commitment draft labeling language; describe the result as AI metadata candidates or pending human review.",
   },
   {
     id: "deprecated-ai-labeling-pre-label",
     pattern: /\bpre[- ]label(?:ing|s|ed)?\b/i,
-    guidance: "Avoid pre-labeling language; describe the workflow as search-grade AI labeling or AI metadata candidate generation.",
+    guidance:
+      "Avoid pre-labeling language; describe the workflow as search-grade AI labeling or AI metadata candidate generation.",
   },
 ];
 
@@ -137,7 +130,7 @@ async function listFiles(path) {
   for (const entry of entries) {
     const fullPath = join(path, entry.name);
     if (entry.isDirectory()) {
-      files.push(...await listFiles(fullPath));
+      files.push(...(await listFiles(fullPath)));
     } else if (entry.isFile()) {
       files.push(fullPath);
     }
@@ -152,7 +145,7 @@ async function candidateFiles() {
     if (scanRoot.includes(".")) {
       files.push(fullPath);
     } else {
-      files.push(...await listFiles(fullPath));
+      files.push(...(await listFiles(fullPath)));
     }
   }
   return files

@@ -1,12 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { toCsvLine } from "../lib/core/csv-utils.mjs";
-import {
-  albumsPath,
-  flickrAlbumsUrl,
-  flickrOwnerPath,
-  readAlbumCatalog,
-} from "../lib/flickr/album-catalog.mjs";
+import { albumsPath, flickrAlbumsUrl, flickrOwnerPath, readAlbumCatalog } from "../lib/flickr/album-catalog.mjs";
 import { albumHeaders } from "../lib/core/photo-schema.mjs";
 import { organizationName } from "../lib/core/project-config.mjs";
 
@@ -117,9 +112,7 @@ function upsertAlbum(albums, order, album) {
   const existing = albums.get(album.album_id);
   albums.set(album.album_id, {
     ...existing,
-    ...Object.fromEntries(
-      Object.entries(album).filter(([, value]) => String(value ?? "") !== ""),
-    ),
+    ...Object.fromEntries(Object.entries(album).filter(([, value]) => String(value ?? "") !== "")),
   });
 }
 
@@ -277,10 +270,7 @@ function mergeWithExisting(discoveredAlbums, existingAlbums) {
 }
 
 function toCsv(albums) {
-  return [
-    albumHeaders.join(","),
-    ...albums.map((album) => toCsvLine(albumHeaders, album)),
-  ].join("\n");
+  return [albumHeaders.join(","), ...albums.map((album) => toCsvLine(albumHeaders, album))].join("\n");
 }
 
 function validateData() {

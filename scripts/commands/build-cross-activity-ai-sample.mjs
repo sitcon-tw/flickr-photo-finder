@@ -135,9 +135,7 @@ async function readCsvRecords(path, headers) {
     throw new Error(`${path} headers do not match expected schema`);
   }
 
-  return rows.map((row) =>
-    Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])),
-  );
+  return rows.map((row) => Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])));
 }
 
 function mergeAlbums(primaryAlbums, fixtureAlbums) {
@@ -268,7 +266,9 @@ async function main() {
   for (const planAlbum of plan.albums ?? []) {
     const album = albumsById.get(planAlbum.album_id);
     if (!album) {
-      throw new Error(`Album ${planAlbum.album_id} was not found in ${options.albumsPath} or ${defaultFixtureAlbumsPath}`);
+      throw new Error(
+        `Album ${planAlbum.album_id} was not found in ${options.albumsPath} or ${defaultFixtureAlbumsPath}`,
+      );
     }
 
     const sampleCount = parsePositiveInteger(planAlbum.sample_count, plan.default_sample_count ?? 4);
@@ -360,7 +360,9 @@ async function main() {
   console.log(`- sample summary: ${summaryPath}`);
   console.log(`- selection manifest: ${selectionManifestPath}`);
   console.log(`- sample photos CSV: ${photosCsvPath}`);
-  console.log("- next: give each model ai-labeling-prompt.md and the run directory. Direct runs should write per-photo artifacts under photo-artifacts/ and merge with ai:artifacts:merge; for large runs, use ai:shard:prepare / ai:shard:merge under /tmp before comparing results with ai:review and ai:report.");
+  console.log(
+    "- next: give each model ai-labeling-prompt.md and the run directory. Direct runs should write per-photo artifacts under photo-artifacts/ and merge with ai:artifacts:merge; for large runs, use ai:shard:prepare / ai:shard:merge under /tmp before comparing results with ai:review and ai:report.",
+  );
 }
 
 try {

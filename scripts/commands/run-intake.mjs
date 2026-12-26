@@ -3,10 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs as parseNodeArgs } from "node:util";
-import {
-  readAlbumCatalog,
-  resolveAlbumInput,
-} from "../lib/flickr/album-catalog.mjs";
+import { readAlbumCatalog, resolveAlbumInput } from "../lib/flickr/album-catalog.mjs";
 import { parseCsv } from "../lib/core/csv-utils.mjs";
 import { importBatchHeaders } from "../lib/core/photo-schema.mjs";
 import { sheetsExportAlbumsPath, sheetsExportPhotosPath } from "../lib/core/workflow-paths.mjs";
@@ -96,7 +93,7 @@ function makeRunId(albumId, createdAt) {
 
 function getCell(record, header) {
   const index = importBatchHeaders.indexOf(header);
-  return index >= 0 ? record[index] ?? "" : "";
+  return index >= 0 ? (record[index] ?? "") : "";
 }
 
 async function readImportBatches(path) {

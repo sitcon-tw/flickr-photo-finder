@@ -124,16 +124,18 @@ function renderMarkdown({ manifest, proposals, rows }) {
   ];
 
   for (const row of rows) {
-    lines.push(renderTableRow([
-      row.photoId,
-      row.fieldLabel,
-      row.currentValue,
-      row.proposedValue,
-      row.changed,
-      row.confidence,
-      row.reason,
-      row.photoUrl,
-    ]));
+    lines.push(
+      renderTableRow([
+        row.photoId,
+        row.fieldLabel,
+        row.currentValue,
+        row.proposedValue,
+        row.changed,
+        row.confidence,
+        row.reason,
+        row.photoUrl,
+      ]),
+    );
   }
 
   lines.push("");

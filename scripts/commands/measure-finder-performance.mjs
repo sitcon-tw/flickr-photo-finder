@@ -3,7 +3,12 @@ import { gzipSync, brotliCompressSync, constants } from "node:zlib";
 import { join } from "node:path";
 import { parseArgs as parseNodeArgs } from "node:util";
 import { csvEscape, parseCsv } from "../lib/core/csv-utils.mjs";
-import { buildOptionLabelMaps, createSearchTokenBuilder, normalizeAlbumRows, normalizePhotoRows } from "../../app/data-loader.js";
+import {
+  buildOptionLabelMaps,
+  createSearchTokenBuilder,
+  normalizeAlbumRows,
+  normalizePhotoRows,
+} from "../../app/data-loader.js";
 import { albumFilterOptions } from "../../app/controls.js";
 import { applySearchRegistry, filterAndSortPhotos, matchesPhotoFilters } from "../../app/search-sort.js";
 import { buildStaticFinderPayloads, defaultShardSize } from "../lib/pages/static-finder-data.mjs";
@@ -48,7 +53,10 @@ function parseArgs(argv) {
     outputDir: values["output-dir"] ?? defaultOutputDir,
     photosPath: values.photos ?? "tmp/sheets-export/photos.csv",
     scale: values.scale
-      ? values.scale.split(",").map((value) => Number(value.trim())).filter((value) => Number.isInteger(value) && value > 0)
+      ? values.scale
+          .split(",")
+          .map((value) => Number(value.trim()))
+          .filter((value) => Number.isInteger(value) && value > 0)
       : [],
     shardSize: values["shard-size"] === undefined ? defaultShardSize : Number(values["shard-size"]),
     source: values.source ?? "export",
@@ -164,30 +172,46 @@ function markdownReport(report) {
   for (const item of report.results) {
     const size = item.sizes.find((entry) => entry.label === "photos.csv");
     const measurement = Object.fromEntries(item.measurements.map((entry) => [entry.label, entry]));
-    lines.push([
-      item.rows,
-      size.rawBytes,
-      `${measurement["parse photos CSV"].ms}ms`,
-      `${measurement["normalize photos + build search_text"].ms}ms`,
-      `${measurement["filter+recommended sort all/social"].medianMs}ms`,
-      `${measurement["filter+discover sort all/social"].medianMs}ms`,
-      `${measurement["search 舞台 + recommended/social"].medianMs}ms`,
-      `${measurement["source facets + filtered year sort"].medianMs}ms`,
-      item.staticArtifact.shardCount,
-    ].join(" | ").replace(/^/, "| ").replace(/$/," |"));
+    lines.push(
+      [
+        item.rows,
+        size.rawBytes,
+        `${measurement["parse photos CSV"].ms}ms`,
+        `${measurement["normalize photos + build search_text"].ms}ms`,
+        `${measurement["filter+recommended sort all/social"].medianMs}ms`,
+        `${measurement["filter+discover sort all/social"].medianMs}ms`,
+        `${measurement["search 舞台 + recommended/social"].medianMs}ms`,
+        `${measurement["source facets + filtered year sort"].medianMs}ms`,
+        item.staticArtifact.shardCount,
+      ]
+        .join(" | ")
+        .replace(/^/, "| ")
+        .replace(/$/, " |"),
+    );
   }
   lines.push("");
   return `${lines.join("\n")}\n`;
 }
 
-async function benchmarkCount({ albumsText, basePhotosText, count, registry, searchAliases, shardSize, photoSchema, taxonomy }) {
+async function benchmarkCount({
+  albumsText,
+  basePhotosText,
+  count,
+  registry,
+  searchAliases,
+  shardSize,
+  photoSchema,
+  taxonomy,
+}) {
   const photosText = scaledPhotosCsv(basePhotosText, count);
   const optionLabelMaps = buildOptionLabelMaps(taxonomy);
   const searchTokensForField = createSearchTokenBuilder(optionLabelMaps, searchAliases);
   const task = registry.pages?.taskModes?.find((mode) => mode.id === "social") ?? {};
   const parsedPhotos = measure("parse photos CSV", () => parseCsv(photosText));
   const parsedAlbums = measure("parse albums CSV", () => parseCsv(albumsText));
-  const normalizedPhotos = measure("normalize photos + build search_text", () => normalizePhotoRows(parsedPhotos.value, photoSchema, searchTokensForField));
+  const normalizedPhotos = measure("normalize photos + build search_text", () =>
+    normalizePhotoRows(parsedPhotos.value, photoSchema, searchTokensForField),
+  );
   const normalizedAlbums = measure("normalize albums", () => normalizeAlbumRows(parsedAlbums.value));
   const photos = normalizedPhotos.value;
   const albums = normalizedAlbums.value;
@@ -209,13 +233,35 @@ async function benchmarkCount({ albumsText, basePhotosText, count, registry, sea
     normalizedPhotos,
     normalizedAlbums,
     measureRepeated("source facets + filtered year sort", 5, () => {
-      availableSourceValues(sourceIndex, photos.filter((photo) => matchesPhotoFilters(photo, sourceFilters)), sourceFilters);
-      return filterAndSortPhotos(photos, { filters: sourceFilters, sourceIndex, sourceScope: resolveSourceScope(sourceIndex, sourceFilters), sortMode: "newest" }).length;
+      availableSourceValues(
+        sourceIndex,
+        photos.filter((photo) => matchesPhotoFilters(photo, sourceFilters)),
+        sourceFilters,
+      );
+      return filterAndSortPhotos(photos, {
+        filters: sourceFilters,
+        sourceIndex,
+        sourceScope: resolveSourceScope(sourceIndex, sourceFilters),
+        sortMode: "newest",
+      }).length;
     }),
     measure("build album filter options", () => albumFilterOptions(photos, albums).length),
-    measureRepeated("filter+recommended sort all/social", 5, () => filterAndSortPhotos(photos, { sourceIndex, task, sortMode: "recommended" }).length),
-    measureRepeated("filter+discover sort all/social", 3, () => filterAndSortPhotos(photos, { sourceIndex, task, sortMode: "discover" }).length),
-    measureRepeated("search 舞台 + recommended/social", 5, () => filterAndSortPhotos(photos, { sourceIndex, filters: { search: "舞台" }, task, sortMode: "recommended" }).length),
+    measureRepeated(
+      "filter+recommended sort all/social",
+      5,
+      () => filterAndSortPhotos(photos, { sourceIndex, task, sortMode: "recommended" }).length,
+    ),
+    measureRepeated(
+      "filter+discover sort all/social",
+      3,
+      () => filterAndSortPhotos(photos, { sourceIndex, task, sortMode: "discover" }).length,
+    ),
+    measureRepeated(
+      "search 舞台 + recommended/social",
+      5,
+      () =>
+        filterAndSortPhotos(photos, { sourceIndex, filters: { search: "舞台" }, task, sortMode: "recommended" }).length,
+    ),
   ];
 
   const staticIndexJson = JSON.stringify(staticPayloads.index);
@@ -278,16 +324,18 @@ async function main() {
 
   for (const count of scale) {
     console.error(`Measuring ${count} photo row(s)...`);
-    report.results.push(await benchmarkCount({
-      albumsText,
-      basePhotosText: photosText,
-      count,
-      photoSchema,
-      registry,
-      searchAliases,
-      shardSize: options.shardSize,
-      taxonomy,
-    }));
+    report.results.push(
+      await benchmarkCount({
+        albumsText,
+        basePhotosText: photosText,
+        count,
+        photoSchema,
+        registry,
+        searchAliases,
+        shardSize: options.shardSize,
+        taxonomy,
+      }),
+    );
   }
 
   await mkdir(options.outputDir, { recursive: true });

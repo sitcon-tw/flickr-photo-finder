@@ -231,7 +231,18 @@ async function prepareAiShards(options) {
     await Promise.all([
       mkdir(photoArtifactDir, { recursive: true }),
       writeFile(inputPath, `${JSON.stringify(shardInput, null, 2)}\n`),
-      writeFile(workerPromptPath, renderWorkerPrompt({ auditPath: visualAuditPath, inputPath, outputPath, photoArtifactDir, runDir, shardCount, shardIndex: index })),
+      writeFile(
+        workerPromptPath,
+        renderWorkerPrompt({
+          auditPath: visualAuditPath,
+          inputPath,
+          outputPath,
+          photoArtifactDir,
+          runDir,
+          shardCount,
+          shardIndex: index,
+        }),
+      ),
     ]);
 
     shards.push({

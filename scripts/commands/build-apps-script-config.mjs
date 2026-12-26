@@ -75,7 +75,9 @@ async function main() {
     }
 
     if (currentContent !== content) {
-      throw new Error(`${outputPath} is out of sync. Run pnpm apps-script:build-config and commit the generated update.`);
+      throw new Error(
+        `${outputPath} is out of sync. Run pnpm apps-script:build-config and commit the generated update.`,
+      );
     }
 
     console.log(`Apps Script config is up to date: ${outputPath}`);

@@ -113,7 +113,11 @@ async function readJson(path) {
   }
 }
 
-function buildUpdates(photos, proposals, { freshRelabel = false, includeUnchanged, layers = new Set(["baseline", "recall", "optional"]) }) {
+function buildUpdates(
+  photos,
+  proposals,
+  { freshRelabel = false, includeUnchanged, layers = new Set(["baseline", "recall", "optional"]) },
+) {
   const photosById = new Map(photos.map((photo) => [photo.photo_id, photo]));
   const updates = [];
   const proposalFieldsByPhotoId = new Map();

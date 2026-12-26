@@ -60,7 +60,11 @@ function fieldForPreview(field, taxonomy) {
     multiValue: Boolean(field.multi_value),
     name: field.name,
     optionLabels: taxonomy.option_labels?.[field.name] ?? {},
-    options: field.taxonomy_key ? taxonomy[field.taxonomy_key] || [] : field.type === "boolean" ? ["true", "false"] : [],
+    options: field.taxonomy_key
+      ? taxonomy[field.taxonomy_key] || []
+      : field.type === "boolean"
+        ? ["true", "false"]
+        : [],
     readOnly: ["photo_id", "photo_url", "image_preview_url"].includes(field.name),
     required: Boolean(field.required),
     taxonomyKey: field.taxonomy_key ?? "",
@@ -90,7 +94,9 @@ function buildState(record, rowNumber, fields, validationMessages) {
 }
 
 function buildPreviewModel(records, fields, validationMessages) {
-  const states = records.map((record, index) => buildState(normalizePreviewRecord(record, index), index + 2, fields, validationMessages));
+  const states = records.map((record, index) =>
+    buildState(normalizePreviewRecord(record, index), index + 2, fields, validationMessages),
+  );
   const firstRow = states[0]?.rowNumber ?? 2;
   const buffer = buildBuffer(states, firstRow, 10, 10);
   return {

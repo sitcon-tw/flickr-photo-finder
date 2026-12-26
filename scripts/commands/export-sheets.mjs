@@ -39,7 +39,10 @@ function parseArgs(argv) {
     help: values.help ?? false,
     outputDir: values["output-dir"] ?? defaultOutputDir,
     sheetNames: values.sheets
-      ? values.sheets.split(",").map((value) => value.trim()).filter(Boolean)
+      ? values.sheets
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean)
       : fixedSheetNames,
     spreadsheetId: values["spreadsheet-id"] ?? googleSheetsSpreadsheetId,
   };

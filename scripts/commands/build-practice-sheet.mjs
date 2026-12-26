@@ -85,7 +85,9 @@ function headersMatch(actual, expected) {
 function rowsToCsv(headers, rows) {
   return `${[
     headers.join(","),
-    ...rows.map((row) => toCsvLine(headers, Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])))),
+    ...rows.map((row) =>
+      toCsvLine(headers, Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""]))),
+    ),
   ].join("\n")}\n`;
 }
 
@@ -125,9 +127,7 @@ const practiceCaseRequirements = [
   {
     key: "people-scene",
     matches: (row) =>
-      getCell(row, "people_count") !== "" ||
-      getCell(row, "subject_type") !== "" ||
-      hasAnyListValue(row, "scene_tags"),
+      getCell(row, "people_count") !== "" || getCell(row, "subject_type") !== "" || hasAnyListValue(row, "scene_tags"),
   },
   {
     key: "use-mood",
@@ -220,7 +220,9 @@ async function readTableCsv(path, expectedHeaders) {
     throw new Error(`${path} is empty`);
   }
   if (!headersMatch(rows[0], expectedHeaders)) {
-    throw new Error(`${path} headers do not match expected schema. Re-export formal Sheets with pnpm sheets:export before building practice data.`);
+    throw new Error(
+      `${path} headers do not match expected schema. Re-export formal Sheets with pnpm sheets:export before building practice data.`,
+    );
   }
   return rows.slice(1);
 }
@@ -288,10 +290,9 @@ function sponsorshipItemsToCsv(snapshot) {
     }
   }
 
-  return `${[
-    sponsorshipItemHeaders.join(","),
-    ...rows.map((row) => toCsvLine(sponsorshipItemHeaders, row)),
-  ].join("\n")}\n`;
+  return `${[sponsorshipItemHeaders.join(","), ...rows.map((row) => toCsvLine(sponsorshipItemHeaders, row))].join(
+    "\n",
+  )}\n`;
 }
 
 function validateGeneratedCsv(paths) {

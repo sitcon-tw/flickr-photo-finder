@@ -169,7 +169,9 @@ async function verifyTaxonomySheet(sheets, spreadsheetId, expectedValues) {
     throw new Error(`${taxonomySheetName} write verification failed: header does not match repo schema`);
   }
   if (rows.length !== expectedValues.length) {
-    throw new Error(`${taxonomySheetName} write verification failed: expected ${expectedValues.length - 1} rows but found ${rows.length - 1}`);
+    throw new Error(
+      `${taxonomySheetName} write verification failed: expected ${expectedValues.length - 1} rows but found ${rows.length - 1}`,
+    );
   }
   if (blankLabelCount > 0) {
     throw new Error(`${taxonomySheetName} write verification failed: ${blankLabelCount} label_zh value(s) are blank`);
@@ -178,7 +180,9 @@ async function verifyTaxonomySheet(sheets, spreadsheetId, expectedValues) {
 
 function printPlan({ classification, currentBlankLabels, currentDataRows, expectedDataRows, write }) {
   console.log(`Mode: ${write ? "write" : "dry-run"}`);
-  console.log(`- ${taxonomySheetName}: ${classification.writable ? "rewrite" : "blocked"}; current=${classification.status}; current data rows=${currentDataRows}; current blank label_zh=${currentBlankLabels}; repo rows=${expectedDataRows}`);
+  console.log(
+    `- ${taxonomySheetName}: ${classification.writable ? "rewrite" : "blocked"}; current=${classification.status}; current data rows=${currentDataRows}; current blank label_zh=${currentBlankLabels}; repo rows=${expectedDataRows}`,
+  );
   if (classification.reason) {
     console.log(`  ${classification.reason}`);
   }

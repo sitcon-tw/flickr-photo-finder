@@ -1,7 +1,4 @@
-import {
-  googleSheetsPracticeSpreadsheetId,
-  googleSheetsSpreadsheetId,
-} from "../lib/core/project-config.mjs";
+import { googleSheetsPracticeSpreadsheetId, googleSheetsSpreadsheetId } from "../lib/core/project-config.mjs";
 import {
   createSheetsService,
   explainGoogleSheetsError,
@@ -64,9 +61,7 @@ function parseArgs(argv) {
     throw new Error("Set googleSheets.spreadsheetId in config/project.json or pass --formal-spreadsheet-id");
   }
   if (!options.help && !options.practiceSpreadsheetId) {
-    throw new Error(
-      "Set googleSheets.practiceSpreadsheetId in config/project.json or pass --practice-spreadsheet-id",
-    );
+    throw new Error("Set googleSheets.practiceSpreadsheetId in config/project.json or pass --practice-spreadsheet-id");
   }
 
   return options;
@@ -117,7 +112,9 @@ function compareExpectedRows(actualRows, expectedRows) {
 
 function targetTitleMatches(rows, target) {
   const title = rows[0]?.[0] ?? "";
-  return target === "practice" ? title.includes("練習用試算表") : title.includes("使用說明") && !title.includes("練習用");
+  return target === "practice"
+    ? title.includes("練習用試算表")
+    : title.includes("使用說明") && !title.includes("練習用");
 }
 
 async function checkTarget({ expectedLinkedSpreadsheetId, label, sheets, spreadsheetId, target }) {

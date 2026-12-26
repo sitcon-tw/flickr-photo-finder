@@ -10,11 +10,12 @@ import {
   reviewedRequiredFields,
 } from "../lib/core/photo-schema.mjs";
 import { googleSheetsSpreadsheetId } from "../lib/core/project-config.mjs";
+import { sheetsExportAlbumsPath, sheetsExportPhotosPath } from "../lib/core/workflow-paths.mjs";
 import {
-  sheetsExportAlbumsPath,
-  sheetsExportPhotosPath,
-} from "../lib/core/workflow-paths.mjs";
-import { createSheetsService, explainGoogleSheetsError, sheetsReadonlyScopes } from "../lib/sheets/google-sheets-client.mjs";
+  createSheetsService,
+  explainGoogleSheetsError,
+  sheetsReadonlyScopes,
+} from "../lib/sheets/google-sheets-client.mjs";
 import { readSheetRecords } from "../lib/sheets/sheets-records.mjs";
 
 const defaultInputDir = "tmp/sheets-export";
@@ -177,7 +178,10 @@ function countBy(records, fieldName, expectedValues = []) {
     const leftKnown = expectedValues.indexOf(left[0]);
     const rightKnown = expectedValues.indexOf(right[0]);
     if (leftKnown !== -1 || rightKnown !== -1) {
-      return (leftKnown === -1 ? Number.MAX_SAFE_INTEGER : leftKnown) - (rightKnown === -1 ? Number.MAX_SAFE_INTEGER : rightKnown);
+      return (
+        (leftKnown === -1 ? Number.MAX_SAFE_INTEGER : leftKnown) -
+        (rightKnown === -1 ? Number.MAX_SAFE_INTEGER : rightKnown)
+      );
     }
     return String(left[0]).localeCompare(String(right[0]));
   });
@@ -254,7 +258,9 @@ function analyzePhotos(photos, findings, limit) {
   }
 
   const reviewed = photos.filter((photo) => photo.curation_status === "reviewed");
-  const incompleteReviewed = reviewed.filter((photo) => reviewedRequiredFields.some((fieldName) => !normalizeValue(photo[fieldName])));
+  const incompleteReviewed = reviewed.filter((photo) =>
+    reviewedRequiredFields.some((fieldName) => !normalizeValue(photo[fieldName])),
+  );
   if (incompleteReviewed.length > 0) {
     addFinding(
       findings,
@@ -275,7 +281,8 @@ function analyzePhotos(photos, findings, limit) {
   }
 
   const approvedMissingAttribution = photos.filter(
-    (photo) => photo.public_use_status === "approved" && (!normalizeValue(photo.photographer) || !normalizeValue(photo.license)),
+    (photo) =>
+      photo.public_use_status === "approved" && (!normalizeValue(photo.photographer) || !normalizeValue(photo.license)),
   );
   if (approvedMissingAttribution.length > 0) {
     addFinding(
@@ -301,7 +308,10 @@ function analyzePhotos(photos, findings, limit) {
       "欄位空白概況",
       missingFieldCounts
         .slice(0, 10)
-        .map((entry) => `${fieldLabel(entry.fieldName, { includeRaw: true })}: ${entry.count} (${pct(entry.count, photos.length)})`)
+        .map(
+          (entry) =>
+            `${fieldLabel(entry.fieldName, { includeRaw: true })}: ${entry.count} (${pct(entry.count, photos.length)})`,
+        )
         .join("；"),
     );
   }
@@ -317,7 +327,9 @@ function analyzeAlbums(albums, photos, findings, limit) {
     unprocessed.length > 0 ? `未處理範例 album_id: ${sampleAlbumIds(unprocessed, limit)}` : "",
   );
 
-  const albumsMissingContext = albums.filter((album) => !normalizeValue(album.event_name) || !normalizeValue(album.event_year));
+  const albumsMissingContext = albums.filter(
+    (album) => !normalizeValue(album.event_name) || !normalizeValue(album.event_year),
+  );
   if (albumsMissingContext.length > 0) {
     addFinding(
       findings,
@@ -328,7 +340,9 @@ function analyzeAlbums(albums, photos, findings, limit) {
   }
 
   const albumIdSet = new Set(albums.map((album) => normalizeValue(album.album_id)).filter(Boolean));
-  const unknownAlbumRefs = photos.filter((photo) => parseSemicolonList(photo.album_ids).some((albumId) => !albumIdSet.has(albumId)));
+  const unknownAlbumRefs = photos.filter((photo) =>
+    parseSemicolonList(photo.album_ids).some((albumId) => !albumIdSet.has(albumId)),
+  );
   if (unknownAlbumRefs.length > 0) {
     addFinding(
       findings,
@@ -411,7 +425,9 @@ function printDistribution(title, rows, fieldName, total) {
 
 function printFindings(findings) {
   const severityOrder = ["ERROR", "WARNING", "INFO"];
-  const sorted = [...findings].sort((left, right) => severityOrder.indexOf(left.severity) - severityOrder.indexOf(right.severity));
+  const sorted = [...findings].sort(
+    (left, right) => severityOrder.indexOf(left.severity) - severityOrder.indexOf(right.severity),
+  );
   console.log("\n資料品質訊號");
   for (const finding of sorted) {
     console.log(`[${finding.severity}] ${finding.title}`);
@@ -428,9 +444,8 @@ async function main() {
     return;
   }
 
-  const { albums, photos, sourceLabel } = options.source === "sheets"
-    ? await readSheetsRecords(options)
-    : await readExportRecords(options);
+  const { albums, photos, sourceLabel } =
+    options.source === "sheets" ? await readSheetsRecords(options) : await readExportRecords(options);
 
   const findings = [];
   analyzePhotos(photos, findings, options.limit);

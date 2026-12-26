@@ -82,9 +82,7 @@ async function readAlbumCsv(path, { optional = false } = {}) {
 }
 
 function normalizeAlbum(album) {
-  return Object.fromEntries(
-    albumHeaders.map((header) => [header, String(album[header] ?? "")]),
-  );
+  return Object.fromEntries(albumHeaders.map((header) => [header, String(album[header] ?? "")]));
 }
 
 function mergeAlbums({ sheetsAlbums, discoveredAlbums }) {
@@ -137,10 +135,7 @@ function mergeAlbums({ sheetsAlbums, discoveredAlbums }) {
 }
 
 function toCsv(albums) {
-  return [
-    albumHeaders.join(","),
-    ...albums.map((album) => toCsvLine(albumHeaders, album)),
-  ].join("\n");
+  return [albumHeaders.join(","), ...albums.map((album) => toCsvLine(albumHeaders, album))].join("\n");
 }
 
 function validateAlbums(path) {

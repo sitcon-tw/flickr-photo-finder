@@ -1,11 +1,7 @@
 import { access, readFile, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import {
-  computeTokenDelta,
-  defaultCodexHome,
-  getCodexTokenSnapshot,
-} from "../lib/ai/codex-session-usage.mjs";
+import { computeTokenDelta, defaultCodexHome, getCodexTokenSnapshot } from "../lib/ai/codex-session-usage.mjs";
 
 const defaultTempRoot = "/tmp/ai-labeling-shards";
 const executionLogFile = "shard-execution-log.json";
@@ -156,12 +152,19 @@ function parseArgs(argv) {
     if (options.reasoningEffort && !["low", "medium", "high", "xhigh", "unknown"].includes(options.reasoningEffort)) {
       throw new Error("--reasoning-effort must be one of: low, medium, high, xhigh, unknown");
     }
-    for (const [name, value] of [["--duration-ms", options.durationMs], ["--retry-count", options.retryCount], ["--repair-count", options.repairCount]]) {
+    for (const [name, value] of [
+      ["--duration-ms", options.durationMs],
+      ["--retry-count", options.retryCount],
+      ["--repair-count", options.repairCount],
+    ]) {
       if (value !== null && (!Number.isInteger(value) || value < 0)) {
         throw new Error(`${name} must be a non-negative integer`);
       }
     }
-    for (const [name, value] of [["--started-at", options.startedAt], ["--completed-at", options.completedAt]]) {
+    for (const [name, value] of [
+      ["--started-at", options.startedAt],
+      ["--completed-at", options.completedAt],
+    ]) {
       if (value && Number.isNaN(Date.parse(value))) {
         throw new Error(`${name} must be parseable by Date.parse`);
       }

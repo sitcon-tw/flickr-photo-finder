@@ -191,9 +191,7 @@ async function readCsvRecords(path) {
   }
 
   const [headers, ...values] = rows;
-  return values.map((row) =>
-    Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])),
-  );
+  return values.map((row) => Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])));
 }
 
 async function readQueryFile(path) {
@@ -206,7 +204,10 @@ async function readQueryFile(path) {
 
 function serializeProposalValue(value) {
   if (Array.isArray(value)) {
-    return value.map((item) => String(item ?? "").trim()).filter(Boolean).join(";");
+    return value
+      .map((item) => String(item ?? "").trim())
+      .filter(Boolean)
+      .join(";");
   }
   if (typeof value === "boolean") {
     return value ? "true" : "false";
@@ -284,10 +285,7 @@ function displayValue(record, field) {
   const values = listFieldSet.has(field) ? parseSemicolonList(rawValue) : [String(rawValue).trim()];
   return values
     .filter(Boolean)
-    .flatMap((value) => [
-      ...searchTokensForValue(field, value),
-      ...(searchAliases[field]?.[value] ?? []),
-    ])
+    .flatMap((value) => [...searchTokensForValue(field, value), ...(searchAliases[field]?.[value] ?? [])])
     .filter(Boolean)
     .join(" ");
 }
@@ -324,7 +322,9 @@ function corpusText(record) {
   return [
     ...structuredFields.map((field) => fieldText(record, field.name)),
     String(record.visual_description ?? "").trim(),
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function buildScoringContext(records, scoring) {
@@ -443,9 +443,10 @@ function topResults(records, query, includeDescription, top, scoringContext) {
       record,
     }))
     .filter((result) => result.score > 0)
-    .sort((left, right) =>
-      right.score - left.score
-      || String(left.record.photo_id).localeCompare(String(right.record.photo_id), "zh-Hant"),
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        String(left.record.photo_id).localeCompare(String(right.record.photo_id), "zh-Hant"),
     )
     .slice(0, top);
 }
@@ -461,9 +462,7 @@ function printResults(title, results) {
     const record = result.record;
     const url = resultUrl(record);
     const fields = formatMatchedFields(result);
-    const usedDescription = result.contributions.some(
-      (contribution) => contribution.field === descriptionField.name,
-    );
+    const usedDescription = result.contributions.some((contribution) => contribution.field === descriptionField.name);
     console.log(
       `  ${index + 1}. ${record.photo_id} score=${formatScore(result.score)} ${fields ? `matches=[${fields}]` : ""}`,
     );
@@ -506,7 +505,7 @@ async function loadRecords(options) {
     return { records, sourceLabel: photosPath };
   }
 
-  const photosPath = options.photosPath || await resolveDefaultPhotosPath();
+  const photosPath = options.photosPath || (await resolveDefaultPhotosPath());
   return {
     records: await readCsvRecords(photosPath),
     sourceLabel: photosPath,
@@ -522,22 +521,17 @@ async function main() {
 
   searchAliases = await readJson(searchAliasesPath);
   const { records, sourceLabel } = await loadRecords(options);
-  const queries = [
-    ...options.queries,
-    ...(options.queriesPath ? await readQueryFile(options.queriesPath) : []),
-  ];
+  const queries = [...options.queries, ...(options.queriesPath ? await readQueryFile(options.queriesPath) : [])];
   const effectiveQueries = queries.length > 0 ? queries : defaultQueries;
 
   let overlaySummary = null;
-  const proposalsPath = options.proposalsPath
-    || (options.runDir && !options.noProposals ? join(options.runDir, defaultProposalFile) : "");
+  const proposalsPath =
+    options.proposalsPath || (options.runDir && !options.noProposals ? join(options.runDir, defaultProposalFile) : "");
   if (proposalsPath) {
     overlaySummary = overlayProposals(records, await readJson(proposalsPath));
   }
 
-  const visualDescriptionCount = records.filter((record) =>
-    String(record.visual_description ?? "").trim(),
-  ).length;
+  const visualDescriptionCount = records.filter((record) => String(record.visual_description ?? "").trim()).length;
   const scoringContext = buildScoringContext(records, options.scoring);
 
   console.log(`Photo source: ${sourceLabel}`);
@@ -552,7 +546,9 @@ async function main() {
   console.log(`Queries: ${effectiveQueries.length}`);
 
   if (visualDescriptionCount === 0) {
-    console.log("Note: no visual_description values are present, so combined results should match the structured baseline.");
+    console.log(
+      "Note: no visual_description values are present, so combined results should match the structured baseline.",
+    );
   }
 
   for (const query of effectiveQueries) {

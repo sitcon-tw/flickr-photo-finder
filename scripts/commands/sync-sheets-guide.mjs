@@ -143,9 +143,7 @@ async function createGuideSheet(sheets, spreadsheetId, rowCount) {
 }
 
 function rowIndexes(rows, kind) {
-  return rows
-    .map((item, index) => (item.kind === kind ? index : -1))
-    .filter((index) => index >= 0);
+  return rows.map((item, index) => (item.kind === kind ? index : -1)).filter((index) => index >= 0);
 }
 
 function repeatRowRequest(sheetId, rowIndex, cell) {
@@ -225,11 +223,7 @@ function buildFormatRequests(sheetId, rows) {
     },
   ];
 
-  for (const index of [
-    ...rowIndexes(rows, "title"),
-    ...rowIndexes(rows, "body"),
-    ...rowIndexes(rows, "section"),
-  ]) {
+  for (const index of [...rowIndexes(rows, "title"), ...rowIndexes(rows, "body"), ...rowIndexes(rows, "section")]) {
     requests.push({
       mergeCells: {
         mergeType: "MERGE_ALL",

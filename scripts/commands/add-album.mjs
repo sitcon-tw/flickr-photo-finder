@@ -66,7 +66,9 @@ async function main() {
   const missingPhotos = filterNewPhotos(albumPhotos, existingIds);
   const importedCount = albumPhotos.length - missingPhotos.length;
 
-  console.log(`Album ${albumId}: ${albumPhotos.length} photo(s) from ${albumPhotoResult.source}, ${importedCount} already indexed, ${missingPhotos.length} missing.`);
+  console.log(
+    `Album ${albumId}: ${albumPhotos.length} photo(s) from ${albumPhotoResult.source}, ${importedCount} already indexed, ${missingPhotos.length} missing.`,
+  );
 
   if (!append) {
     for (const { photoUrl } of missingPhotos) {

@@ -3,11 +3,7 @@ import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { getAiLabelingPromptMetadata } from "../lib/ai/ai-labeling-prompt.mjs";
-import {
-  codexMetricsFile,
-  codexMetricsHealth,
-  updateCodexRunMetrics,
-} from "../lib/ai/codex-run-metrics.mjs";
+import { codexMetricsFile, codexMetricsHealth, updateCodexRunMetrics } from "../lib/ai/codex-run-metrics.mjs";
 import { aiBaselineFields, aiOptionalFields, aiRecallFields } from "../lib/core/photo-schema.mjs";
 import { buildPlan } from "./plan-ai-updates.mjs";
 import { renderDiff } from "./render-ai-diff.mjs";
@@ -38,7 +34,8 @@ const distributionFields = [
 
 const peopleSceneValues = new Set(["講者", "會眾", "工作人員", "合照", "交流", "攝影"]);
 const peopleReasonPattern = /人|會眾|講者|合照|志工|參與者|工作人員/;
-const noPeopleReasonPattern = /沒有人|無人|沒有任何人|未見.*(?:人物|人影|真人|人臉|人體)|未看到.*(?:人物|人影|真人|人臉|人體)|沒有(?:出現)?(?:可辨識)?(?:的)?(?:人物|人影|真人|人臉|人體)|沒有.*(?:人物|人影|真人|人臉|人體)|無(?:可辨識)?(?:的)?(?:人物|人影|真人|人臉|人體)|不可辨識.*(?:人物|人影|真人)|未計入真人|非真人|(?:人形|人物|角色).*(?:插圖|圖案|標誌|海報|看板|螢幕|包裝|文宣)|(?:插圖|圖案|標誌|海報|看板|螢幕|包裝|文宣).*(?:人形|人物|角色)/;
+const noPeopleReasonPattern =
+  /沒有人|無人|沒有任何人|未見.*(?:人物|人影|真人|人臉|人體)|未看到.*(?:人物|人影|真人|人臉|人體)|沒有(?:出現)?(?:可辨識)?(?:的)?(?:人物|人影|真人|人臉|人體)|沒有.*(?:人物|人影|真人|人臉|人體)|無(?:可辨識)?(?:的)?(?:人物|人影|真人|人臉|人體)|不可辨識.*(?:人物|人影|真人)|未計入真人|非真人|(?:人形|人物|角色).*(?:插圖|圖案|標誌|海報|看板|螢幕|包裝|文宣)|(?:插圖|圖案|標誌|海報|看板|螢幕|包裝|文宣).*(?:人形|人物|角色)/;
 const concentrationThreshold = 0.9;
 const smallRunMinimumItems = 20;
 const smallRunMaximumItems = 60;
@@ -76,20 +73,8 @@ const reasonReuseFields = new Set([
   "has_negative_space",
   "safe_crop",
 ]);
-const highRiskReasonReuseFields = new Set([
-  "people_count",
-  "scene_tags",
-  "mood_tags",
-  "recommended_uses",
-  "safe_crop",
-]);
-const shardFieldCoverageFields = [
-  "scene_tags",
-  "mood_tags",
-  "recommended_uses",
-  "safe_crop",
-  "confidence",
-];
+const highRiskReasonReuseFields = new Set(["people_count", "scene_tags", "mood_tags", "recommended_uses", "safe_crop"]);
+const shardFieldCoverageFields = ["scene_tags", "mood_tags", "recommended_uses", "safe_crop", "confidence"];
 const reasonReuseQaWarningMinimum = 5;
 const reviewFocusMaxRows = 25;
 const balancedSampleMaxRows = 40;
@@ -385,13 +370,17 @@ export function buildShardFieldCoverageRows(items, shardMap) {
   if (shardMap.size === 0) {
     return [];
   }
-  const runCoverage = new Map(shardFieldCoverageFields.map((field) => [
-    field,
-    items.length > 0 ? fieldCoverageCount(items, field) / items.length : 0,
-  ]));
+  const runCoverage = new Map(
+    shardFieldCoverageFields.map((field) => [
+      field,
+      items.length > 0 ? fieldCoverageCount(items, field) / items.length : 0,
+    ]),
+  );
   const byShard = groupItemsBy(items, (item) => shardMap.get(item.photo_id) || "unknown");
   const rows = [];
-  for (const [shard, shardItems] of [...byShard.entries()].sort((left, right) => String(left[0]).localeCompare(String(right[0])))) {
+  for (const [shard, shardItems] of [...byShard.entries()].sort((left, right) =>
+    String(left[0]).localeCompare(String(right[0])),
+  )) {
     if (shard === "unknown" || shardItems.length < lowSceneScopeMinimumItems) {
       continue;
     }
@@ -505,12 +494,9 @@ function confidenceByFieldRows(items) {
   const fields = fieldCounts(items).map(({ field }) => field);
   return fields.map((field) => {
     const proposals = items.map((item) => item.fields[field]).filter(Boolean);
-    const confidences = proposals
-      .map((proposal) => proposal.confidence)
-      .filter((value) => typeof value === "number");
-    const average = confidences.length > 0
-      ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length
-      : 0;
+    const confidences = proposals.map((proposal) => proposal.confidence).filter((value) => typeof value === "number");
+    const average =
+      confidences.length > 0 ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length : 0;
     return [
       fieldLabel(field, { includeRaw: true }),
       proposals.length,
@@ -528,9 +514,7 @@ function mostCommonValue(items, field) {
 }
 
 function peopleCountValues(items) {
-  return items
-    .map((item) => item.fields.people_count?.value)
-    .filter((value) => Number.isInteger(value) && value >= 0);
+  return items.map((item) => item.fields.people_count?.value).filter((value) => Number.isInteger(value) && value >= 0);
 }
 
 export function peopleCountStats(items) {
@@ -571,14 +555,28 @@ export function peopleCountSpikeRows(items, photos, shardMap) {
     }
     const ratio = allStats.count > 0 ? entry.count / allStats.count : 0;
     if (items.length >= largeRunMinimumItems && ratio >= peopleCountSpikeThreshold) {
-      rows.push(["run", "all", allStats.count, entry.value, entry.count, formatPercent(ratio), "中段 people_count 值異常集中，可能是 fallback 或模板化數人"]);
+      rows.push([
+        "run",
+        "all",
+        allStats.count,
+        entry.value,
+        entry.count,
+        formatPercent(ratio),
+        "中段 people_count 值異常集中，可能是 fallback 或模板化數人",
+      ]);
     }
   }
 
   const photosById = buildPhotoLookup(photos);
   const scopeGroups = [
-    ...[...groupItemsBy(items, (item) => photosById.get(item.photo_id)?.album_title || "unknown").entries()].map(([name, group]) => ["album", name, group]),
-    ...[...groupItemsBy(items, (item) => shardMap.get(item.photo_id) || "unknown").entries()].map(([name, group]) => ["shard", name, group]),
+    ...[...groupItemsBy(items, (item) => photosById.get(item.photo_id)?.album_title || "unknown").entries()].map(
+      ([name, group]) => ["album", name, group],
+    ),
+    ...[...groupItemsBy(items, (item) => shardMap.get(item.photo_id) || "unknown").entries()].map(([name, group]) => [
+      "shard",
+      name,
+      group,
+    ]),
   ];
   for (const [scope, name, group] of scopeGroups) {
     if (group.length < peopleCountScopeMinimumItems || name === "unknown") {
@@ -591,15 +589,27 @@ export function peopleCountSpikeRows(items, photos, shardMap) {
     }
     const ratio = stats.count > 0 ? top.count / stats.count : 0;
     if (peopleCountSpikeValues.has(Number(top.value)) && ratio >= peopleCountScopeConcentrationThreshold) {
-      rows.push([scope, name, stats.count, top.value, top.count, formatPercent(ratio), "scope 內單一中段 people_count 過度集中"]);
+      rows.push([
+        scope,
+        name,
+        stats.count,
+        top.value,
+        top.count,
+        formatPercent(ratio),
+        "scope 內單一中段 people_count 過度集中",
+      ]);
     }
   }
 
-  return rows.sort((left, right) => Number(right[4]) - Number(left[4]) || String(left[1]).localeCompare(String(right[1]), "zh-Hant"));
+  return rows.sort(
+    (left, right) => Number(right[4]) - Number(left[4]) || String(left[1]).localeCompare(String(right[1]), "zh-Hant"),
+  );
 }
 
 function normalizeReasonForQa(reason) {
-  return String(reason ?? "").replace(/\s+/g, " ").trim();
+  return String(reason ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function stableProposalValue(value) {
@@ -622,7 +632,9 @@ export function reasonReuseRows(items) {
   const rows = [];
   for (const [field, entries] of byField.entries()) {
     const reasonCounts = countValues(entries.map((entry) => entry.reason));
-    const valueReasonCounts = countValues(entries.map((entry) => `${stableProposalValue(entry.proposal.value)}\u0000${entry.reason}`));
+    const valueReasonCounts = countValues(
+      entries.map((entry) => `${stableProposalValue(entry.proposal.value)}\u0000${entry.reason}`),
+    );
     const topReason = reasonCounts[0] ?? { count: 0, value: "" };
     const topValueReason = valueReasonCounts[0] ?? { count: 0, value: "" };
     rows.push([
@@ -637,7 +649,9 @@ export function reasonReuseRows(items) {
     ]);
   }
 
-  return rows.sort((left, right) => Number(right[3]) - Number(left[3]) || String(left[0]).localeCompare(String(right[0]), "zh-Hant"));
+  return rows.sort(
+    (left, right) => Number(right[3]) - Number(left[3]) || String(left[0]).localeCompare(String(right[0]), "zh-Hant"),
+  );
 }
 
 function allReasonText(item) {
@@ -683,7 +697,9 @@ function stableSample(items, count, seed) {
 }
 
 async function readShardInputsFromDir(inputDir) {
-  const filenames = (await listFilesIfExists(inputDir)).filter((filename) => /^shard-\d+-input\.json$/.test(filename)).sort();
+  const filenames = (await listFilesIfExists(inputDir))
+    .filter((filename) => /^shard-\d+-input\.json$/.test(filename))
+    .sort();
   const rows = [];
   const photoToShard = new Map();
   for (const filename of filenames) {
@@ -706,10 +722,7 @@ async function readShardInputsFromDir(inputDir) {
 }
 
 async function buildShardMap(runDir, runId) {
-  const candidates = [
-    join("/tmp/ai-labeling-shards", runId, "inputs"),
-    join(runDir, "proposal-shards"),
-  ];
+  const candidates = [join("/tmp/ai-labeling-shards", runId, "inputs"), join(runDir, "proposal-shards")];
   for (const dir of candidates) {
     const result = await readShardInputsFromDir(dir);
     if (result.photoToShard.size > 0) {
@@ -724,11 +737,21 @@ async function inspectShardArtifacts(runDir, runId) {
   const runShardDir = join(runDir, "proposal-shards");
   const executionLogPath = join(standardDir, shardExecutionLogFile);
   const executionLog = await readJsonIfExists(executionLogPath);
-  const standardInputs = (await listFilesIfExists(join(standardDir, "inputs"))).filter((filename) => /^shard-\d+-input\.json$/.test(filename));
-  const standardOutputs = (await listFilesIfExists(join(standardDir, "outputs"))).filter((filename) => /^shard-\d+-proposals\.json$/.test(filename));
-  const standardAudits = (await listFilesIfExists(join(standardDir, visualAuditDirName))).filter((filename) => /^shard-\d+-visual-audit\.json$/.test(filename));
-  const runInputs = (await listFilesIfExists(runShardDir)).filter((filename) => /^shard-\d+-input\.json$/.test(filename));
-  const runOutputs = (await listFilesIfExists(runShardDir)).filter((filename) => /^shard-\d+-proposals\.json$/.test(filename));
+  const standardInputs = (await listFilesIfExists(join(standardDir, "inputs"))).filter((filename) =>
+    /^shard-\d+-input\.json$/.test(filename),
+  );
+  const standardOutputs = (await listFilesIfExists(join(standardDir, "outputs"))).filter((filename) =>
+    /^shard-\d+-proposals\.json$/.test(filename),
+  );
+  const standardAudits = (await listFilesIfExists(join(standardDir, visualAuditDirName))).filter((filename) =>
+    /^shard-\d+-visual-audit\.json$/.test(filename),
+  );
+  const runInputs = (await listFilesIfExists(runShardDir)).filter((filename) =>
+    /^shard-\d+-input\.json$/.test(filename),
+  );
+  const runOutputs = (await listFilesIfExists(runShardDir)).filter((filename) =>
+    /^shard-\d+-proposals\.json$/.test(filename),
+  );
   const visualAuditRows = await buildVisualAuditRows(standardDir, standardInputs);
 
   const rows = [
@@ -739,25 +762,32 @@ async function inspectShardArtifacts(runDir, runId) {
 
   const warnings = [];
   if (standardInputs.length > 0 && standardInputs.length !== standardOutputs.length) {
-    warnings.push(`標準 shard workspace input/output 數不一致：${standardInputs.length} inputs, ${standardOutputs.length} outputs。`);
+    warnings.push(
+      `標準 shard workspace input/output 數不一致：${standardInputs.length} inputs, ${standardOutputs.length} outputs。`,
+    );
   }
   if (standardInputs.length > 0 && standardInputs.length !== standardAudits.length) {
-    warnings.push(`標準 shard workspace 缺少逐張視覺稽核：${standardInputs.length} inputs, ${standardAudits.length} visual audits。`);
+    warnings.push(
+      `標準 shard workspace 缺少逐張視覺稽核：${standardInputs.length} inputs, ${standardAudits.length} visual audits。`,
+    );
   }
   if (runInputs.length > 0 && runInputs.length !== runOutputs.length) {
-    warnings.push(`run 內 proposal-shards input/output 數不一致：${runInputs.length} inputs, ${runOutputs.length} outputs。正式 proposal 仍以 root metadata-proposals.json 為準。`);
+    warnings.push(
+      `run 內 proposal-shards input/output 數不一致：${runInputs.length} inputs, ${runOutputs.length} outputs。正式 proposal 仍以 root metadata-proposals.json 為準。`,
+    );
   }
 
   const executionShards = Array.isArray(executionLog?.shards) ? executionLog.shards : [];
-  const executionSummary = executionShards.length > 0
-    ? {
-        completed: executionShards.filter((shard) => shard.status === "completed").length,
-        logPath: executionLogPath,
-        repairs: executionShards.reduce((sum, shard) => sum + Number(shard.repair_count || 0), 0),
-        retries: executionShards.reduce((sum, shard) => sum + Number(shard.retry_count || 0), 0),
-        shards: executionShards.length,
-      }
-    : null;
+  const executionSummary =
+    executionShards.length > 0
+      ? {
+          completed: executionShards.filter((shard) => shard.status === "completed").length,
+          logPath: executionLogPath,
+          repairs: executionShards.reduce((sum, shard) => sum + Number(shard.repair_count || 0), 0),
+          retries: executionShards.reduce((sum, shard) => sum + Number(shard.retry_count || 0), 0),
+          shards: executionShards.length,
+        }
+      : null;
 
   return { executionSummary, rows, visualAuditRows, warnings };
 }
@@ -793,7 +823,9 @@ function hasUsableVisualEvidence(item) {
     evidence.scene_basis,
     evidence.design_basis,
     ...(Array.isArray(evidence.search_details) ? evidence.search_details : []),
-  ].map((value) => String(value ?? "").trim()).filter(Boolean);
+  ]
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean);
   return values.join("").length >= 30;
 }
 
@@ -822,10 +854,7 @@ async function buildDirectVisualAuditRows(runDir, photos, shardVisualAuditRows) 
 
 export async function buildArtifactCheckpointRows({ photos, proposalText, proposalsPath, runDir }) {
   const proposalDir = dirname(proposalsPath);
-  const candidateManifestPaths = [
-    join(proposalDir, artifactManifestFile),
-    join(runDir, artifactManifestFile),
-  ];
+  const candidateManifestPaths = [join(proposalDir, artifactManifestFile), join(runDir, artifactManifestFile)];
   let manifestPath = candidateManifestPaths[0];
   let manifest = null;
   for (const candidate of candidateManifestPaths) {
@@ -837,13 +866,15 @@ export async function buildArtifactCheckpointRows({ photos, proposalText, propos
   }
   const inputCount = Array.isArray(photos) ? photos.length : 0;
   if (!manifest) {
-    return [[
-      "run",
-      inputCount,
-      0,
-      manifestPath,
-      "blocker: 缺少 per-photo artifact manifest，無法證明觀察已逐張落盤而非 compact 後事後整理",
-    ]];
+    return [
+      [
+        "run",
+        inputCount,
+        0,
+        manifestPath,
+        "blocker: 缺少 per-photo artifact manifest，無法證明觀察已逐張落盤而非 compact 後事後整理",
+      ],
+    ];
   }
   const artifacts = Array.isArray(manifest.artifacts) ? manifest.artifacts : [];
   const artifactIds = new Set(artifacts.map((artifact) => artifact?.photo_id).filter(Boolean));
@@ -867,18 +898,20 @@ export async function buildArtifactCheckpointRows({ photos, proposalText, propos
   } else if (pathMismatch) {
     issue = "needs-review: artifact manifest 記錄的 proposal path 不同於本次 review path";
   }
-  return [[
-    "run",
-    inputCount,
-    artifacts.length,
-    manifestPath,
-    issue,
-  ]];
+  return [["run", inputCount, artifacts.length, manifestPath, issue]];
 }
 
 function visualAuditRowForItems(scopeName, inputItems, audit, auditPath, actorLabel) {
   if (!audit) {
-    return [scopeName, inputItems.length, 0, 0, 0, auditPath, `blocker: 缺少逐張視覺稽核，無法證明 ${actorLabel} 逐張單圖判讀`];
+    return [
+      scopeName,
+      inputItems.length,
+      0,
+      0,
+      0,
+      auditPath,
+      `blocker: 缺少逐張視覺稽核，無法證明 ${actorLabel} 逐張單圖判讀`,
+    ];
   }
   const auditItems = visualAuditItems(audit);
   const auditByPhoto = new Map(auditItems.map((item) => [item?.photo_id, item]));
@@ -922,15 +955,11 @@ function firstExistingField(item, fields) {
 }
 
 function visualDescriptionQualityItems(items, kind) {
-  return items.filter((item) =>
-    visualDescriptionQualityWarningsForItem(item).some((warning) => warning.kind === kind),
-  );
+  return items.filter((item) => visualDescriptionQualityWarningsForItem(item).some((warning) => warning.kind === kind));
 }
 
 function designMetadataQualityItems(items, kind) {
-  return items.filter((item) =>
-    designMetadataQualityWarningsForItem(item).some((warning) => warning.kind === kind),
-  );
+  return items.filter((item) => designMetadataQualityWarningsForItem(item).some((warning) => warning.kind === kind));
 }
 
 function sceneReviewPackageItems(items) {
@@ -946,7 +975,9 @@ export function sceneReviewPackageRows(items) {
   return sceneReviewPackageItems(items).map((entry) => [
     entry.label,
     entry.items.length,
-    stableSample(entry.items, 8, `scene-package-${entry.label}`).map((item) => item.photo_id).join(", "),
+    stableSample(entry.items, 8, `scene-package-${entry.label}`)
+      .map((item) => item.photo_id)
+      .join(", "),
     entry.description,
   ]);
 }
@@ -1010,9 +1041,7 @@ function uniqueRows(rows) {
 }
 
 function buildSceneQaRows(items, photos, shardMap) {
-  const rows = [
-    sceneQaRow("run", "all", items, { minimumItems: largeRunMinimumItems, scope: "整批" }),
-  ];
+  const rows = [sceneQaRow("run", "all", items, { minimumItems: largeRunMinimumItems, scope: "整批" })];
   const photosById = buildPhotoLookup(photos);
   const byAlbum = groupItemsBy(items, (item) => photosById.get(item.photo_id)?.album_title || "unknown");
   for (const [album, albumItems] of [...byAlbum.entries()].sort((left, right) => right[1].length - left[1].length)) {
@@ -1027,7 +1056,9 @@ function buildSceneQaRows(items, photos, shardMap) {
 
   if (shardMap.size > 0) {
     const byShard = groupItemsBy(items, (item) => shardMap.get(item.photo_id) || "unknown");
-    for (const [shard, shardItems] of [...byShard.entries()].sort((left, right) => String(left[0]).localeCompare(String(right[0])))) {
+    for (const [shard, shardItems] of [...byShard.entries()].sort((left, right) =>
+      String(left[0]).localeCompare(String(right[0])),
+    )) {
       if (shardItems.length < lowSceneScopeMinimumItems) {
         continue;
       }
@@ -1085,17 +1116,19 @@ function buildReviewFocusRows(items) {
     );
   }
 
-  const sponsorReportItems = items.filter((item) =>
-    valuesForField(item, "recommended_uses").includes("贊助成果報告")
-    && valuesForField(item, "sponsorship_items").length === 0
-    && valuesForField(item, "sponsorship_tags").length === 0,
+  const sponsorReportItems = items.filter(
+    (item) =>
+      valuesForField(item, "recommended_uses").includes("贊助成果報告") &&
+      valuesForField(item, "sponsorship_items").length === 0 &&
+      valuesForField(item, "sponsorship_tags").length === 0,
   );
   pushFocusRows(rows, seen, "缺少贊助欄位但建議贊助成果報告", sponsorReportItems, "recommended_uses");
 
-  const sponsorProposalItems = items.filter((item) =>
-    valuesForField(item, "recommended_uses").includes("贊助提案")
-    && valuesForField(item, "sponsorship_items").length === 0
-    && valuesForField(item, "sponsorship_tags").length === 0,
+  const sponsorProposalItems = items.filter(
+    (item) =>
+      valuesForField(item, "recommended_uses").includes("贊助提案") &&
+      valuesForField(item, "sponsorship_items").length === 0 &&
+      valuesForField(item, "sponsorship_tags").length === 0,
   );
   pushFocusRows(rows, seen, "缺少贊助欄位但建議贊助提案", sponsorProposalItems, "recommended_uses");
 
@@ -1140,8 +1173,9 @@ function buildReviewFocusRows(items) {
 
   const longEnglishTextItems = items.filter((item) => asciiWordPattern.test(allHumanText(item)));
   for (const item of longEnglishTextItems.slice(0, 8)) {
-    const field = Object.entries(item.fields).find(([, proposal]) => asciiWordPattern.test(proposalHumanText(proposal)))?.[0]
-      ?? "visual_description";
+    const field =
+      Object.entries(item.fields).find(([, proposal]) => asciiWordPattern.test(proposalHumanText(proposal)))?.[0] ??
+      "visual_description";
     pushFocusRows(rows, seen, "較長英文內容", [item], field, 1);
     if (rows.length >= reviewFocusMaxRows) {
       break;
@@ -1196,14 +1230,21 @@ function buildBalancedSampleRows(items, { focusRows = [], shardMap = new Map() }
   const seen = new Set();
   const byId = new Map(items.map((item) => [item.photo_id, item]));
 
-  const focusItems = focusRows
-    .map((row) => byId.get(row[1]))
-    .filter(Boolean);
-  pushSampleRows(rows, seen, "review focus", focusItems, ["scene_tags", "people_count", "safe_crop", "recommended_uses", "public_use_status"], 8);
+  const focusItems = focusRows.map((row) => byId.get(row[1])).filter(Boolean);
+  pushSampleRows(
+    rows,
+    seen,
+    "review focus",
+    focusItems,
+    ["scene_tags", "people_count", "safe_crop", "recommended_uses", "public_use_status"],
+    8,
+  );
 
   if (shardMap.size > 0) {
     const byShard = groupItemsBy(items, (item) => shardMap.get(item.photo_id) || "unknown");
-    for (const [shard, shardItems] of [...byShard.entries()].sort((left, right) => String(left[0]).localeCompare(String(right[0])))) {
+    for (const [shard, shardItems] of [...byShard.entries()].sort((left, right) =>
+      String(left[0]).localeCompare(String(right[0])),
+    )) {
       const perShardCount = shardItems.length >= 20 ? 2 : 1;
       pushSampleRows(
         rows,
@@ -1219,36 +1260,35 @@ function buildBalancedSampleRows(items, { focusRows = [], shardMap = new Map() }
     }
   }
 
-  const boundaryItems = items.filter((item) => ["food", "object", "screen", "text_signage"].includes(item.fields.subject_type?.value));
-  pushSampleRows(
-    rows,
-    seen,
-    "subject boundary",
-    stableSample(boundaryItems, 8, "balanced-subject-boundary"),
-    ["subject_type", "visual_description", "scene_tags"],
+  const boundaryItems = items.filter((item) =>
+    ["food", "object", "screen", "text_signage"].includes(item.fields.subject_type?.value),
   );
+  pushSampleRows(rows, seen, "subject boundary", stableSample(boundaryItems, 8, "balanced-subject-boundary"), [
+    "subject_type",
+    "visual_description",
+    "scene_tags",
+  ]);
 
-  const riskItems = items.filter((item) =>
-    item.fields.public_use_status
-    || item.fields.safe_crop
-    || valuesForField(item, "sponsorship_items").length > 0
-    || valuesForField(item, "sponsorship_tags").length > 0,
+  const riskItems = items.filter(
+    (item) =>
+      item.fields.public_use_status ||
+      item.fields.safe_crop ||
+      valuesForField(item, "sponsorship_items").length > 0 ||
+      valuesForField(item, "sponsorship_tags").length > 0,
   );
-  pushSampleRows(
-    rows,
-    seen,
-    "optional field sample",
-    stableSample(riskItems, 10, "balanced-risk-fields"),
-    ["public_use_status", "safe_crop", "sponsorship_items", "sponsorship_tags", "recommended_uses"],
-  );
+  pushSampleRows(rows, seen, "optional field sample", stableSample(riskItems, 10, "balanced-risk-fields"), [
+    "public_use_status",
+    "safe_crop",
+    "sponsorship_items",
+    "sponsorship_tags",
+    "recommended_uses",
+  ]);
 
-  pushSampleRows(
-    rows,
-    seen,
-    "deterministic random",
-    stableSample(items, 8, "balanced-random"),
-    ["visual_description", "people_count", "subject_type"],
-  );
+  pushSampleRows(rows, seen, "deterministic random", stableSample(items, 8, "balanced-random"), [
+    "visual_description",
+    "people_count",
+    "subject_type",
+  ]);
 
   return rows.slice(0, balancedSampleMaxRows);
 }
@@ -1261,15 +1301,17 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
   const needsReviewCount = items.filter((item) => item.fields.public_use_status?.value === "needs_review").length;
   const moodCount = items.filter((item) => item.fields.mood_tags).length;
   const recommendedUseCount = items.filter((item) => item.fields.recommended_uses).length;
-  const sponsorReportItems = items.filter((item) =>
-    valuesForField(item, "recommended_uses").includes("贊助成果報告")
-    && valuesForField(item, "sponsorship_items").length === 0
-    && valuesForField(item, "sponsorship_tags").length === 0,
+  const sponsorReportItems = items.filter(
+    (item) =>
+      valuesForField(item, "recommended_uses").includes("贊助成果報告") &&
+      valuesForField(item, "sponsorship_items").length === 0 &&
+      valuesForField(item, "sponsorship_tags").length === 0,
   );
-  const sponsorProposalItems = items.filter((item) =>
-    valuesForField(item, "recommended_uses").includes("贊助提案")
-    && valuesForField(item, "sponsorship_items").length === 0
-    && valuesForField(item, "sponsorship_tags").length === 0,
+  const sponsorProposalItems = items.filter(
+    (item) =>
+      valuesForField(item, "recommended_uses").includes("贊助提案") &&
+      valuesForField(item, "sponsorship_items").length === 0 &&
+      valuesForField(item, "sponsorship_tags").length === 0,
   );
   const zeroPeopleContradictions = items.filter(isZeroPeopleContradiction);
   const longEnglishTextItems = items.filter((item) => asciiWordPattern.test(allHumanText(item)));
@@ -1295,7 +1337,9 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
     );
   }
 
-  for (const row of reasonReuseQaRows.filter((entry) => Number(entry[3]) >= repeatedReasonWarningMinimum()).slice(0, 8)) {
+  for (const row of reasonReuseQaRows
+    .filter((entry) => Number(entry[3]) >= repeatedReasonWarningMinimum())
+    .slice(0, 8)) {
     notes.push(
       `${row[0]} 的 reason 重複偏高：最大重複群 ${row[3]}/${row[1]}（${row[4]}），請抽查是否逐張描述可見證據。`,
     );
@@ -1311,9 +1355,9 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
       `\`safe_crop\` 的 \`${mostCommonSafeCrop.value}\` 出現在 ${mostCommonSafeCrop.count}/${itemCount} 張照片（${formatPercent(mostCommonSafeCrop.count / itemCount)}），請抽查是否過度套用。`,
     );
   } else if (
-    itemCount >= smallRunMinimumItems
-    && itemCount <= smallRunMaximumItems
-    && mostCommonSafeCrop.count / itemCount >= smallRunConcentrationThreshold
+    itemCount >= smallRunMinimumItems &&
+    itemCount <= smallRunMaximumItems &&
+    mostCommonSafeCrop.count / itemCount >= smallRunConcentrationThreshold
   ) {
     notes.push(
       `小批次中 \`safe_crop\` 的 \`${mostCommonSafeCrop.value}\` 出現在 ${mostCommonSafeCrop.count}/${itemCount} 張照片（${formatPercent(mostCommonSafeCrop.count / itemCount)}）；這不一定是錯，但建議抽查是否把常見比例當成預設。`,
@@ -1380,7 +1424,9 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
     );
   }
   if (recommendedUseCount === itemCount && itemCount > 0) {
-    notes.push("每張照片都有 `recommended_uses` 候選值；請確認模型是否把用途當成必填欄位。普通可用但沒有明確用途優勢的照片可以省略。");
+    notes.push(
+      "每張照片都有 `recommended_uses` 候選值；請確認模型是否把用途當成必填欄位。普通可用但沒有明確用途優勢的照片可以省略。",
+    );
   }
   for (const [genericUse, threshold] of genericUseThresholds) {
     const useCount = items.filter((item) => valuesForField(item, "recommended_uses").includes(genericUse)).length;
@@ -1440,7 +1486,10 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
     ["tentative", "`visual_description` 使用推測語氣"],
     ["non-visible-purpose", "`visual_description` 可能混入用途、詮釋或宣傳語言"],
     ["weak-search-tokens", "`visual_description` 的可搜尋視覺詞種類偏少"],
-    ["unsupported-sponsorship", "`visual_description` 提到贊助或品牌脈絡，但缺少 `sponsorship_items` 或 `sponsorship_tags` 支撐"],
+    [
+      "unsupported-sponsorship",
+      "`visual_description` 提到贊助或品牌脈絡，但缺少 `sponsorship_items` 或 `sponsorship_tags` 支撐",
+    ],
     ["batch-comparison-language", "`visual_description` 混入同批、鄰近照片或相似照片比較語言"],
     ["generic-frame-language", "`visual_description` 使用泛用情境、狀態或氛圍包裝語"],
     ["generic-human-interaction", "`visual_description` 只有泛稱人物或互動，缺少具體物件、文字或位置線索"],
@@ -1449,13 +1498,21 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
   for (const [kind, label] of visualDescriptionQualityLabels.entries()) {
     const count = visualDescriptionQualityCounts.get(kind) ?? 0;
     if (count > 0) {
-      notes.push(`有 ${count} 張照片的 ${label}；這是 review warning，不代表格式錯誤，請抽查 Review Focus 或完整 diff。`);
+      notes.push(
+        `有 ${count} 張照片的 ${label}；這是 review warning，不代表格式錯誤，請抽查 Review Focus 或完整 diff。`,
+      );
     }
   }
 
   const designMetadataQualityLabels = new Map([
-    ["website-banner-missing-layout-support", "`recommended_uses = 網站橫幅` 但缺少 `has_negative_space=true` 或 `safe_crop = 16:9` 支撐"],
-    ["negative-space-missing-location", "`has_negative_space = true` 但 reason 或 `visual_description` 沒說明可放字位置"],
+    [
+      "website-banner-missing-layout-support",
+      "`recommended_uses = 網站橫幅` 但缺少 `has_negative_space=true` 或 `safe_crop = 16:9` 支撐",
+    ],
+    [
+      "negative-space-missing-location",
+      "`has_negative_space = true` 但 reason 或 `visual_description` 沒說明可放字位置",
+    ],
     ["safe-crop-missing-preservation-evidence", "`safe_crop` reason 沒說明裁切後保留哪些臉、文字、Logo、主體或手勢"],
   ]);
   for (const [kind, label] of designMetadataQualityLabels.entries()) {
@@ -1469,20 +1526,28 @@ export function buildReviewNotes(items, { peopleCountQaRows = [], reasonReuseQaR
 }
 
 function sponsorMismatchCount(items, useValue) {
-  return items.filter((item) =>
-    valuesForField(item, "recommended_uses").includes(useValue)
-    && valuesForField(item, "sponsorship_items").length === 0
-    && valuesForField(item, "sponsorship_tags").length === 0,
+  return items.filter(
+    (item) =>
+      valuesForField(item, "recommended_uses").includes(useValue) &&
+      valuesForField(item, "sponsorship_items").length === 0 &&
+      valuesForField(item, "sponsorship_tags").length === 0,
   ).length;
 }
 
 function visualDescriptionWarningCount(items, kind) {
-  return items.filter((item) =>
-    visualDescriptionQualityWarningsForItem(item).some((warning) => warning.kind === kind),
-  ).length;
+  return items.filter((item) => visualDescriptionQualityWarningsForItem(item).some((warning) => warning.kind === kind))
+    .length;
 }
 
-export function buildAdoptionReadiness({ artifactCheckpointRows = [], items = [], metricsHealth, reasonReuseQaRows = [], shardFieldCoverageRows = [], validationWarnings = [], visualAuditRows = [] } = {}) {
+export function buildAdoptionReadiness({
+  artifactCheckpointRows = [],
+  items = [],
+  metricsHealth,
+  reasonReuseQaRows = [],
+  shardFieldCoverageRows = [],
+  validationWarnings = [],
+  visualAuditRows = [],
+} = {}) {
   const rows = [];
   const blockerRows = shardFieldCoverageRows.filter((row) => String(row[6]).startsWith("blocker:"));
   for (const row of blockerRows.slice(0, 12)) {
@@ -1514,16 +1579,28 @@ export function buildAdoptionReadiness({ artifactCheckpointRows = [], items = []
   }
   const artifactNeedsReview = artifactCheckpointRows.filter((row) => String(row[4]).startsWith("needs-review:"));
   if (artifactNeedsReview.length > 0) {
-    rows.push(["needs-review", "artifact checkpoint", `${artifactNeedsReview.length} 個 checkpoint manifest 需要人工確認。`]);
+    rows.push([
+      "needs-review",
+      "artifact checkpoint",
+      `${artifactNeedsReview.length} 個 checkpoint manifest 需要人工確認。`,
+    ]);
   }
 
   const sponsorReportCount = sponsorMismatchCount(items, "贊助成果報告");
   if (sponsorReportCount > 0) {
-    rows.push(["needs-review", "sponsorship consistency", `${sponsorReportCount} 張建議贊助成果報告但缺少 sponsorship 欄位。`]);
+    rows.push([
+      "needs-review",
+      "sponsorship consistency",
+      `${sponsorReportCount} 張建議贊助成果報告但缺少 sponsorship 欄位。`,
+    ]);
   }
   const sponsorProposalCount = sponsorMismatchCount(items, "贊助提案");
   if (sponsorProposalCount > 0) {
-    rows.push(["needs-review", "sponsorship consistency", `${sponsorProposalCount} 張建議贊助提案但缺少 sponsorship 欄位。`]);
+    rows.push([
+      "needs-review",
+      "sponsorship consistency",
+      `${sponsorProposalCount} 張建議贊助提案但缺少 sponsorship 欄位。`,
+    ]);
   }
 
   const confidence = confidenceStats(items);
@@ -1531,32 +1608,46 @@ export function buildAdoptionReadiness({ artifactCheckpointRows = [], items = []
     rows.push(["needs-review", "confidence", "所有候選值都未提供 confidence，人工排序不能依賴信心分數。"]);
   }
 
-  const highRiskReasonRows = reasonReuseQaRows.filter((row) =>
-    highRiskReasonReuseFields.has(rawFieldFromDisplayLabel(row[0]))
-    && Number(row[3]) >= repeatedReasonWarningMinimum(),
+  const highRiskReasonRows = reasonReuseQaRows.filter(
+    (row) =>
+      highRiskReasonReuseFields.has(rawFieldFromDisplayLabel(row[0])) &&
+      Number(row[3]) >= repeatedReasonWarningMinimum(),
   );
   if (highRiskReasonRows.length > 0) {
-    rows.push(["needs-review", "reason reuse", `${highRiskReasonRows.length} 個高風險欄位 reason 重複群達到抽查門檻。`]);
+    rows.push([
+      "needs-review",
+      "reason reuse",
+      `${highRiskReasonRows.length} 個高風險欄位 reason 重複群達到抽查門檻。`,
+    ]);
   }
 
   const negationRiskCount = visualDescriptionWarningCount(items, "search-negation-risk");
   if (negationRiskCount > 0) {
-    rows.push(["needs-review", "visual_description search", `${negationRiskCount} 張描述把搜尋詞放在否定或缺漏語境附近。`]);
+    rows.push([
+      "needs-review",
+      "visual_description search",
+      `${negationRiskCount} 張描述把搜尋詞放在否定或缺漏語境附近。`,
+    ]);
   }
 
   if (validationWarnings.length > 0) {
-    rows.push(["needs-review", "validator warnings", `${validationWarnings.length} 個 validator warning 需要 Review Focus 或 diff 抽查。`]);
+    rows.push([
+      "needs-review",
+      "validator warnings",
+      `${validationWarnings.length} 個 validator warning 需要 Review Focus 或 diff 抽查。`,
+    ]);
   }
 
   if (metricsHealth && metricsHealth.status !== "attributable") {
     rows.push(["ready-with-warnings", "token metrics", metricsHealth.message]);
   }
 
-  const status = blockerRows.length > 0 || visualAuditBlockers.length > 0 || artifactBlockers.length > 0
-    ? "blocked"
-    : rows.some((row) => row[0] === "needs-review")
-      ? "needs-review"
-      : "ready-with-warnings";
+  const status =
+    blockerRows.length > 0 || visualAuditBlockers.length > 0 || artifactBlockers.length > 0
+      ? "blocked"
+      : rows.some((row) => row[0] === "needs-review")
+        ? "needs-review"
+        : "ready-with-warnings";
   return {
     rows: [
       [
@@ -1585,12 +1676,32 @@ function buildPromptVersionNotes(manifest) {
   return [];
 }
 
-function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows, codexSession, diffPath, layerRows, manifest, notes, outputDir, peopleCountQaRows, plan, proposals, reasonReuseQaRows, runDir, sample, scenePackageRows: scenePackageTableRows, sceneQaRows, shardFieldCoverageRows, shardMap, shardRows, summaryPath, visualAuditRows }) {
+function renderSummary({
+  adoptionReadiness,
+  artifactCheckpointRows,
+  artifactRows,
+  codexSession,
+  diffPath,
+  layerRows,
+  manifest,
+  notes,
+  outputDir,
+  peopleCountQaRows,
+  plan,
+  proposals,
+  reasonReuseQaRows,
+  runDir,
+  sample,
+  scenePackageRows: scenePackageTableRows,
+  sceneQaRows,
+  shardFieldCoverageRows,
+  shardMap,
+  shardRows,
+  summaryPath,
+  visualAuditRows,
+}) {
   const items = proposals.items;
-  const fieldCountRows = fieldCounts(items).map(({ field, count }) => [
-    fieldLabel(field, { includeRaw: true }),
-    count,
-  ]);
+  const fieldCountRows = fieldCounts(items).map(({ field, count }) => [fieldLabel(field, { includeRaw: true }), count]);
   const confidenceRows = confidenceByFieldRows(items);
   const distributionTableRows = distributionFields.flatMap((field) =>
     distributionRows(items, field).map(([rowField, value, count]) => [
@@ -1600,8 +1711,18 @@ function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows
     ]),
   );
   const focusRows = buildReviewFocusRows(items);
-  pushPeopleCountSpikeFocus(focusRows, new Set(focusRows.map((row) => `${row[0]}\0${row[1]}\0${row[2]}`)), items, peopleCountQaRows);
-  pushReasonReuseFocus(focusRows, new Set(focusRows.map((row) => `${row[0]}\0${row[1]}\0${row[2]}`)), items, reasonReuseQaRows);
+  pushPeopleCountSpikeFocus(
+    focusRows,
+    new Set(focusRows.map((row) => `${row[0]}\0${row[1]}\0${row[2]}`)),
+    items,
+    peopleCountQaRows,
+  );
+  pushReasonReuseFocus(
+    focusRows,
+    new Set(focusRows.map((row) => `${row[0]}\0${row[1]}\0${row[2]}`)),
+    items,
+    reasonReuseQaRows,
+  );
   const uniqueFocusRows = uniqueRows(focusRows).slice(0, reviewFocusMaxRows);
   const balancedSampleRows = buildBalancedSampleRows(items, { focusRows: uniqueFocusRows, shardMap });
   const peopleStats = peopleCountStats(items);
@@ -1616,14 +1737,16 @@ function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows
   ];
   const promptTemplate = manifest.prompt_template_path || "unknown";
   const promptHash = manifest.prompt_template_sha256 ? manifest.prompt_template_sha256.slice(0, 12) : "unknown";
-  const sampleRows = plan.updates.slice(0, sample).map((update) => [
-    update.photo_id,
-    fieldLabel(update.field, { includeRaw: true }),
-    formatDisplayValue(update.field, update.current_value, { includeRaw: true }),
-    formatDisplayValue(update.field, update.proposed_value, { includeRaw: true }),
-    update.confidence ?? "",
-    update.reason,
-  ]);
+  const sampleRows = plan.updates
+    .slice(0, sample)
+    .map((update) => [
+      update.photo_id,
+      fieldLabel(update.field, { includeRaw: true }),
+      formatDisplayValue(update.field, update.current_value, { includeRaw: true }),
+      formatDisplayValue(update.field, update.proposed_value, { includeRaw: true }),
+      update.confidence ?? "",
+      update.reason,
+    ]);
 
   const lines = [
     "# AI Review Summary",
@@ -1647,7 +1770,9 @@ function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows
     "",
     "## Review Notes",
     "",
-    ...(notes.length > 0 ? notes.map((note) => `- ${note}`) : ["- 未偵測到明顯的批次層級警訊；仍請抽查照片與 reason。"]),
+    ...(notes.length > 0
+      ? notes.map((note) => `- ${note}`)
+      : ["- 未偵測到明顯的批次層級警訊；仍請抽查照片與 reason。"]),
     "",
     "## Adoption Readiness",
     "",
@@ -1667,9 +1792,7 @@ function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows
     "",
     "## Artifact Provenance",
     "",
-    artifactRows.length > 0
-      ? table(["key", "value"], artifactRows)
-      : "No artifact provenance details were generated.",
+    artifactRows.length > 0 ? table(["key", "value"], artifactRows) : "No artifact provenance details were generated.",
     "",
     shardRows.length > 0
       ? table(["source", "input shards", "proposal shards", "path"], shardRows)
@@ -1700,7 +1823,10 @@ function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows
     "## Visual Inspection Audit QA",
     "",
     visualAuditRows.length > 0
-      ? table(["scope", "input items", "audit items", "non-single-image", "weak evidence", "audit path", "issue"], visualAuditRows)
+      ? table(
+          ["scope", "input items", "audit items", "non-single-image", "weak evidence", "audit path", "issue"],
+          visualAuditRows,
+        )
       : "No visual inspection audit rows were generated.",
     "",
     "## Scene Review Packages",
@@ -1720,7 +1846,19 @@ function renderSummary({ adoptionReadiness, artifactCheckpointRows, artifactRows
     "## Reason Reuse QA",
     "",
     reasonReuseQaRows.length > 0
-      ? table(["field", "proposal count", "unique reasons", "top reason count", "top reason ratio", "top value+reason count", "top value+reason ratio", "top reason / sample"], reasonReuseQaRows)
+      ? table(
+          [
+            "field",
+            "proposal count",
+            "unique reasons",
+            "top reason count",
+            "top reason ratio",
+            "top value+reason count",
+            "top value+reason ratio",
+            "top reason / sample",
+          ],
+          reasonReuseQaRows,
+        )
       : "No reason reuse QA rows were generated.",
     "",
     "## Field Coverage",
@@ -1864,13 +2002,25 @@ async function reviewAiRun(options) {
     ["source runs", Array.isArray(manifest.source_runs) ? String(manifest.source_runs.length) : ""],
     ["Codex metrics health", `${metricsHealth.status}: ${metricsHealth.message}`],
     ["shard execution log", shardInspection.executionSummary?.logPath ?? ""],
-    ["shard execution completed", shardInspection.executionSummary ? `${shardInspection.executionSummary.completed}/${shardInspection.executionSummary.shards}` : ""],
-    ["shard retries / repairs", shardInspection.executionSummary ? `${shardInspection.executionSummary.retries}/${shardInspection.executionSummary.repairs}` : ""],
+    [
+      "shard execution completed",
+      shardInspection.executionSummary
+        ? `${shardInspection.executionSummary.completed}/${shardInspection.executionSummary.shards}`
+        : "",
+    ],
+    [
+      "shard retries / repairs",
+      shardInspection.executionSummary
+        ? `${shardInspection.executionSummary.retries}/${shardInspection.executionSummary.repairs}`
+        : "",
+    ],
   ].filter(([, value]) => String(value ?? "").trim());
   const notes = [
     ...buildPromptVersionNotes(manifest),
     ...shardInspection.warnings,
-    ...artifactCheckpointRows.filter((row) => String(row[4]).trim()).map((row) => `${row[0]} artifact checkpoint: ${row[4]}`),
+    ...artifactCheckpointRows
+      .filter((row) => String(row[4]).trim())
+      .map((row) => `${row[0]} artifact checkpoint: ${row[4]}`),
     ...visualAuditRows.filter((row) => String(row[6]).trim()).map((row) => `${row[0]} visual audit: ${row[6]}`),
     ...validation.warnings,
     ...buildReviewNotes(proposals.items, { peopleCountQaRows, reasonReuseQaRows, sceneQaRows }),
@@ -1986,11 +2136,15 @@ async function main() {
     console.log(`- Compare attempts: pnpm ai:report -- --runs ${options.runDir} tmp/ai-runs/<other-run-or-attempt>`);
     console.log(`- Dry-run Sheets cells: pnpm sheets:apply-ai-updates -- --run-dir ${options.runDir}`);
     if (!options.codexSession) {
-      console.log(`- Record review runtime metrics: pnpm ai:review -- --run-dir ${options.runDir}${options.freshRelabel ? " --fresh-relabel" : ""}${codexSessionSuffix("")}`);
+      console.log(
+        `- Record review runtime metrics: pnpm ai:review -- --run-dir ${options.runDir}${options.freshRelabel ? " --fresh-relabel" : ""}${codexSessionSuffix("")}`,
+      );
     }
   } else {
     console.log(`- Temporary review artifacts are in ${options.outputDir}`);
-    console.log(`- After accepting the proposal, write it to the run directory and rerun: pnpm ai:review -- --run-dir ${options.runDir}${options.freshRelabel ? " --fresh-relabel" : ""}${codexSessionSuffix(options.codexSession)}`);
+    console.log(
+      `- After accepting the proposal, write it to the run directory and rerun: pnpm ai:review -- --run-dir ${options.runDir}${options.freshRelabel ? " --fresh-relabel" : ""}${codexSessionSuffix(options.codexSession)}`,
+    );
   }
 }
 

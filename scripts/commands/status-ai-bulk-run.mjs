@@ -128,7 +128,9 @@ function countValues(values) {
   for (const value of values) {
     counts.set(value || "unknown", (counts.get(value || "unknown") ?? 0) + 1);
   }
-  return Object.fromEntries([...counts.entries()].sort((left, right) => String(left[0]).localeCompare(String(right[0]))));
+  return Object.fromEntries(
+    [...counts.entries()].sort((left, right) => String(left[0]).localeCompare(String(right[0]))),
+  );
 }
 
 export function summarizeExecutionLog(log) {
@@ -180,18 +182,34 @@ export async function inspectBulkStatus(options) {
   const codexMetrics = await readJsonIfExists(codexMetricsPath);
   const shardEntries = Array.isArray(shardManifest?.shards) ? shardManifest.shards : [];
 
-  const inputFiles = shardEntries.length > 0
-    ? shardEntries.map((shard) => shard.input_path).filter(Boolean)
-    : (await listFilesIfExists(join(shardDir, "inputs"))).filter((name) => /shard-\d+.*input\.json$/.test(name)).map((name) => join(shardDir, "inputs", name));
-  const expectedOutputFiles = shardEntries.length > 0
-    ? shardEntries.map((shard) => shard.output_path).filter(Boolean)
-    : inputFiles.map((path) => join(shardDir, "outputs", `shard-${shardIdFromPath(path)}-proposals.json`));
-  const expectedVisualAuditFiles = shardEntries.length > 0
-    ? shardEntries.map((shard) => shard.visual_audit_path || join(shardDir, visualAuditDirName, `shard-${String(shard.shard).padStart(2, "0")}-visual-audit.json`)).filter(Boolean)
-    : inputFiles.map((path) => join(shardDir, visualAuditDirName, `shard-${shardIdFromPath(path)}-visual-audit.json`));
-  const expectedPhotoArtifacts = shardEntries.length > 0
-    ? shardEntries.reduce((sum, shard) => sum + Number(shard.count || 0), 0)
-    : (inputFiles.length > 0 && Array.isArray(photos) ? photos.length : 0);
+  const inputFiles =
+    shardEntries.length > 0
+      ? shardEntries.map((shard) => shard.input_path).filter(Boolean)
+      : (await listFilesIfExists(join(shardDir, "inputs")))
+          .filter((name) => /shard-\d+.*input\.json$/.test(name))
+          .map((name) => join(shardDir, "inputs", name));
+  const expectedOutputFiles =
+    shardEntries.length > 0
+      ? shardEntries.map((shard) => shard.output_path).filter(Boolean)
+      : inputFiles.map((path) => join(shardDir, "outputs", `shard-${shardIdFromPath(path)}-proposals.json`));
+  const expectedVisualAuditFiles =
+    shardEntries.length > 0
+      ? shardEntries
+          .map(
+            (shard) =>
+              shard.visual_audit_path ||
+              join(shardDir, visualAuditDirName, `shard-${String(shard.shard).padStart(2, "0")}-visual-audit.json`),
+          )
+          .filter(Boolean)
+      : inputFiles.map((path) =>
+          join(shardDir, visualAuditDirName, `shard-${shardIdFromPath(path)}-visual-audit.json`),
+        );
+  const expectedPhotoArtifacts =
+    shardEntries.length > 0
+      ? shardEntries.reduce((sum, shard) => sum + Number(shard.count || 0), 0)
+      : inputFiles.length > 0 && Array.isArray(photos)
+        ? photos.length
+        : 0;
   const existingPhotoArtifacts = await countJsonFilesIfExists(join(shardDir, "photo-artifacts"));
   const existingOutputFiles = [];
   for (const path of expectedOutputFiles) {
@@ -263,47 +281,75 @@ function printStatus(status) {
   console.log(`- shard execution log: ${status.shard_execution_log_exists ? "yes" : "no"}`);
   if (status.shard_execution_log_exists) {
     console.log(`- shard execution status: ${JSON.stringify(status.shard_execution_log_summary.status_counts)}`);
-    console.log(`- shard retries/repairs: ${status.shard_execution_log_summary.retry_count}/${status.shard_execution_log_summary.repair_count}`);
+    console.log(
+      `- shard retries/repairs: ${status.shard_execution_log_summary.retry_count}/${status.shard_execution_log_summary.repair_count}`,
+    );
     console.log(`- shard models: ${JSON.stringify(status.shard_execution_log_summary.model_name_counts)}`);
-    console.log(`- shard reasoning effort: ${JSON.stringify(status.shard_execution_log_summary.reasoning_effort_counts)}`);
-    console.log(`- shard duration coverage: ${status.shard_execution_log_summary.duration_logged_shards}/${status.shard_execution_log_summary.logged_shards} (${formatDurationMs(status.shard_execution_log_summary.duration_ms_total)} logged total)`);
-    console.log(`- shard Codex session coverage: ${status.shard_execution_log_summary.codex_session_shards}/${status.shard_execution_log_summary.logged_shards}`);
+    console.log(
+      `- shard reasoning effort: ${JSON.stringify(status.shard_execution_log_summary.reasoning_effort_counts)}`,
+    );
+    console.log(
+      `- shard duration coverage: ${status.shard_execution_log_summary.duration_logged_shards}/${status.shard_execution_log_summary.logged_shards} (${formatDurationMs(status.shard_execution_log_summary.duration_ms_total)} logged total)`,
+    );
+    console.log(
+      `- shard Codex session coverage: ${status.shard_execution_log_summary.codex_session_shards}/${status.shard_execution_log_summary.logged_shards}`,
+    );
     if (status.shard_execution_log_summary.codex_completed_shards > 0) {
-      console.log(`- shard Codex token delta: ${formatCodexUsage(status.shard_execution_log_summary.codex_usage_delta)} (${status.shard_execution_log_summary.codex_completed_shards} shard(s))`);
+      console.log(
+        `- shard Codex token delta: ${formatCodexUsage(status.shard_execution_log_summary.codex_usage_delta)} (${status.shard_execution_log_summary.codex_completed_shards} shard(s))`,
+      );
     }
   }
-  console.log(`- Codex run metrics: ${status.codex_metrics_exists ? `${status.codex_metrics_summary.completed_phases} completed phase(s), ${status.codex_metrics_summary.token_completed_phases} token phase(s), ${formatCodexUsage(status.codex_metrics_summary.total_usage_delta)}` : "missing"}`);
-  console.log(`- Codex token attribution: ${status.codex_metrics_health.status} (${status.codex_metrics_health.message})`);
+  console.log(
+    `- Codex run metrics: ${status.codex_metrics_exists ? `${status.codex_metrics_summary.completed_phases} completed phase(s), ${status.codex_metrics_summary.token_completed_phases} token phase(s), ${formatCodexUsage(status.codex_metrics_summary.total_usage_delta)}` : "missing"}`,
+  );
+  console.log(
+    `- Codex token attribution: ${status.codex_metrics_health.status} (${status.codex_metrics_health.message})`,
+  );
   console.log(`- shard inputs: ${status.input_shards}`);
   console.log(`- legacy shard outputs: ${status.existing_outputs}/${status.expected_outputs}`);
   if (status.expected_photo_artifacts > 0 || status.existing_photo_artifacts > 0) {
     console.log(`- shard photo artifacts: ${status.existing_photo_artifacts}/${status.expected_photo_artifacts}`);
   }
   console.log(`- legacy shard visual audits: ${status.existing_visual_audits}/${status.expected_visual_audits}`);
-  console.log(`- merged shard proposal: ${status.shard_merged_proposal_exists ? `${status.shard_merged_proposal_items} item(s)` : "missing"}`);
+  console.log(
+    `- merged shard proposal: ${status.shard_merged_proposal_exists ? `${status.shard_merged_proposal_items} item(s)` : "missing"}`,
+  );
   console.log(`- root proposal: ${status.root_proposal_exists ? `${status.root_proposal_items} item(s)` : "missing"}`);
-  console.log(`- review summary: ${status.review_summary_exists ? (status.review_summary_stale ? "stale" : "present") : "missing"}`);
+  console.log(
+    `- review summary: ${status.review_summary_exists ? (status.review_summary_stale ? "stale" : "present") : "missing"}`,
+  );
   if (status.missing_photo_artifacts > 0) {
     console.log(`- missing shard photo artifacts: ${status.missing_photo_artifacts}`);
   }
   console.log("");
   console.log("Next:");
   if (status.input_shards > 0 && status.existing_photo_artifacts < status.expected_photo_artifacts) {
-    console.log("- Finish the missing shard photo artifacts before merging. Legacy shard outputs or visual audits are not adoptable without per-photo checkpoints.");
+    console.log(
+      "- Finish the missing shard photo artifacts before merging. Legacy shard outputs or visual audits are not adoptable without per-photo checkpoints.",
+    );
   } else if (status.root_proposal_exists && (!status.review_summary_exists || status.review_summary_stale)) {
-    console.log(`- Rebuild review artifacts: pnpm ai:review -- --run-dir ${status.run_dir} --codex-session <parent-session-id>`);
+    console.log(
+      `- Rebuild review artifacts: pnpm ai:review -- --run-dir ${status.run_dir} --codex-session <parent-session-id>`,
+    );
   } else if (status.root_proposal_exists) {
     console.log("- Review artifacts are current. Continue with HTML report or Sheets dry-run.");
     if (!status.codex_metrics_exists) {
-      console.log(`- Optional metering: pnpm ai:codex:meter -- --run-dir ${status.run_dir} --session <codex-session> --mark-start/--mark-end`);
-      console.log(`- Refresh review runtime: pnpm ai:review -- --run-dir ${status.run_dir} --codex-session <parent-session-id>`);
+      console.log(
+        `- Optional metering: pnpm ai:codex:meter -- --run-dir ${status.run_dir} --session <codex-session> --mark-start/--mark-end`,
+      );
+      console.log(
+        `- Refresh review runtime: pnpm ai:review -- --run-dir ${status.run_dir} --codex-session <parent-session-id>`,
+      );
     }
   } else if (status.input_shards === 0) {
     console.log(`- Prepare shard workspace: pnpm ai:shard:prepare -- --run-dir ${status.run_dir}`);
   } else if (!status.shard_merged_proposal_exists) {
     console.log(`- Merge shard photo artifacts: pnpm ai:shard:merge -- --run-dir ${status.run_dir}`);
   } else if (!status.root_proposal_exists) {
-    console.log(`- Temporarily review merged proposal: pnpm ai:review -- --run-dir ${status.run_dir} --proposals ${status.shard_merged_proposal_path} --output-dir /tmp/ai-review-runs/${status.run_id} --codex-session <parent-session-id>`);
+    console.log(
+      `- Temporarily review merged proposal: pnpm ai:review -- --run-dir ${status.run_dir} --proposals ${status.shard_merged_proposal_path} --output-dir /tmp/ai-review-runs/${status.run_id} --codex-session <parent-session-id>`,
+    );
     console.log(`- Write accepted proposal: pnpm ai:shard:merge -- --run-dir ${status.run_dir} --write-run`);
   } else {
     console.log("- Inspect the run manually; no obvious next step was detected.");

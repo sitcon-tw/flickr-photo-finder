@@ -3,14 +3,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 const markdownEntrypoints = ["README.md", "AGENTS.md", "docs"];
-const packageManagerBuiltins = new Set([
-  "add",
-  "dlx",
-  "exec",
-  "install",
-  "remove",
-  "update",
-]);
+const packageManagerBuiltins = new Set(["add", "dlx", "exec", "install", "remove", "update"]);
 const pnpmOptionArgs = new Set(["--dir", "-C", "--filter", "-F"]);
 
 function printUsage() {

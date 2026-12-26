@@ -311,7 +311,9 @@ async function main() {
   printPlan(plan, options);
 
   if (blocked.length > 0) {
-    throw new Error(`refusing to migrate because incompatible headers were found in: ${blocked.map((item) => item.sheetName).join(", ")}`);
+    throw new Error(
+      `refusing to migrate because incompatible headers were found in: ${blocked.map((item) => item.sheetName).join(", ")}`,
+    );
   }
 
   if (changes.length === 0) {

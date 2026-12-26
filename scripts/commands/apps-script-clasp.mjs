@@ -58,7 +58,9 @@ function printAppsScriptApiPrerequisite() {
 
 function requireScriptId(value) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error("Usage: pnpm apps-script:bind -- <script-id>, pnpm apps-script:bind -- --target production, or pnpm apps-script:bind -- --target practice. Open the Sheet, then Extensions > Apps Script > Project Settings to copy the Sheet-bound Script ID.");
+    throw new Error(
+      "Usage: pnpm apps-script:bind -- <script-id>, pnpm apps-script:bind -- --target production, or pnpm apps-script:bind -- --target practice. Open the Sheet, then Extensions > Apps Script > Project Settings to copy the Sheet-bound Script ID.",
+    );
   }
   return value.trim();
 }

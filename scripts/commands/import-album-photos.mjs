@@ -1,14 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
-import {
-  readAlbumCatalog,
-  resolveAlbumInput,
-} from "../lib/flickr/album-catalog.mjs";
+import { readAlbumCatalog, resolveAlbumInput } from "../lib/flickr/album-catalog.mjs";
 import { fetchAlbumPhotoUrls, fetchPhotoAlbumIds } from "../lib/flickr/flickr-album-photos.mjs";
-import {
-  assertUniqueInputPhotoIds,
-  buildCsvRows,
-} from "../lib/flickr/flickr-intake.mjs";
+import { assertUniqueInputPhotoIds, buildCsvRows } from "../lib/flickr/flickr-intake.mjs";
 import { parseCsv, toCsvLine } from "../lib/core/csv-utils.mjs";
 import { albumHeaders, importBatchHeaders, photoHeaders } from "../lib/core/photo-schema.mjs";
 import { createProgressThrottle } from "../lib/core/progress.mjs";
@@ -208,12 +202,8 @@ function buildImportBatchRecord({
 }
 
 async function fetchInventories(options, albums) {
-  const selectedAlbumId = options.allAlbums
-    ? ""
-    : (await resolveAlbumInput(options.album, options.albums)).albumId;
-  const targetAlbums = options.allAlbums
-    ? albums
-    : [albums.find((album) => album.album_id === selectedAlbumId) ?? {}];
+  const selectedAlbumId = options.allAlbums ? "" : (await resolveAlbumInput(options.album, options.albums)).albumId;
+  const targetAlbums = options.allAlbums ? albums : [albums.find((album) => album.album_id === selectedAlbumId) ?? {}];
   const inventories = [];
 
   for (const [index, album] of targetAlbums.entries()) {
@@ -311,7 +301,9 @@ async function main() {
     if (!shouldPrintMetadataProgress(completedMetadataCount, { force })) {
       return;
     }
-    console.error(`Progress: photo metadata ${completedMetadataCount}/${reconciliation.new_photo_ids.length} complete (${lastMetadataPhotoId}).`);
+    console.error(
+      `Progress: photo metadata ${completedMetadataCount}/${reconciliation.new_photo_ids.length} complete (${lastMetadataPhotoId}).`,
+    );
   }
 
   const rows = [];
@@ -320,18 +312,22 @@ async function main() {
     if (!inventory || !photo) {
       throw new Error(`Missing Flickr source details for new photo ${photoId}`);
     }
-    const newRows = await buildCsvRows([photo], {
-      album_title: inventory.album.album_title ?? "",
-      album_ids: (memberships.get(photoId) ?? [inventory.albumId]).join(";"),
-      event_name: inventory.album.event_name ?? "",
-      event_year: inventory.album.event_year ?? "",
-    }, {
-      onProgress: ({ photoId: completedPhotoId }) => {
-        completedMetadataCount += 1;
-        lastMetadataPhotoId = completedPhotoId;
-        printMetadataProgress();
+    const newRows = await buildCsvRows(
+      [photo],
+      {
+        album_title: inventory.album.album_title ?? "",
+        album_ids: (memberships.get(photoId) ?? [inventory.albumId]).join(";"),
+        event_name: inventory.album.event_name ?? "",
+        event_year: inventory.album.event_year ?? "",
       },
-    });
+      {
+        onProgress: ({ photoId: completedPhotoId }) => {
+          completedMetadataCount += 1;
+          lastMetadataPhotoId = completedPhotoId;
+          printMetadataProgress();
+        },
+      },
+    );
     rows.push(...newRows);
   }
   printMetadataProgress({ force: true });
@@ -359,14 +355,16 @@ async function main() {
     if (options.validate) {
       validatePath("--albums", options.albumsOutput);
     }
-    console.log(`Wrote ${updatedAlbums.length} album row(s) with updated last_processed_at to ${options.albumsOutput}.`);
+    console.log(
+      `Wrote ${updatedAlbums.length} album row(s) with updated last_processed_at to ${options.albumsOutput}.`,
+    );
   }
 
   if (options.batchOutput) {
     console.error(`Progress: writing import batch CSV to ${options.batchOutput}.`);
     const batches = inventories.map((inventory) => {
-      const missingCount = inventory.photoIds.filter((photoId) =>
-        !sourcePhotoIds.has(photoId) && memberships.get(photoId)?.[0] === inventory.albumId,
+      const missingCount = inventory.photoIds.filter(
+        (photoId) => !sourcePhotoIds.has(photoId) && memberships.get(photoId)?.[0] === inventory.albumId,
       ).length;
       return buildImportBatchRecord({
         albumId: inventory.albumId,
@@ -392,7 +390,9 @@ async function main() {
     console.log(`Wrote reconciliation plan to ${options.reconciliationOutput}.`);
   }
 
-  console.error(`Reconciliation: ${rows.length} new, ${reconciliation.counts.membership_updated} membership update(s), ${reconciliation.counts.deleted} deletion(s), ${reconciliation.counts.reordered} reordered photo(s).`);
+  console.error(
+    `Reconciliation: ${rows.length} new, ${reconciliation.counts.membership_updated} membership update(s), ${reconciliation.counts.deleted} deletion(s), ${reconciliation.counts.reordered} reordered photo(s).`,
+  );
 }
 
 try {

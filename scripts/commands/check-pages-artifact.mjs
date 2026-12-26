@@ -99,7 +99,7 @@ async function listArtifactFiles(rootDir, relativeDir = "") {
   for (const entry of entries) {
     const relativePath = join(relativeDir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...await listArtifactFiles(rootDir, relativePath));
+      files.push(...(await listArtifactFiles(rootDir, relativePath)));
     } else if (entry.isFile()) {
       files.push(relativePath);
     }
@@ -110,7 +110,8 @@ async function listArtifactFiles(rootDir, relativeDir = "") {
 async function assertNoCredentialArtifacts(artifactDir) {
   const files = await listArtifactFiles(artifactDir);
   const blockedNamePattern = /(?:credential|credentials|token|secret|client_secret|service[-_]?account|oauth|^\.env$)/i;
-  const blockedContentPattern = /(?:-----BEGIN PRIVATE KEY-----|private_key|client_secret|refresh_token|GOOGLE_APPLICATION_CREDENTIALS)/i;
+  const blockedContentPattern =
+    /(?:-----BEGIN PRIVATE KEY-----|private_key|client_secret|refresh_token|GOOGLE_APPLICATION_CREDENTIALS)/i;
   for (const file of files) {
     if (blockedNamePattern.test(file)) {
       throw new Error(`Pages artifact must not include credential-like file: ${file}`);
@@ -232,10 +233,14 @@ async function main() {
     throw new Error("index.html does not reference main.js");
   }
   const appearancePosition = indexHtml.indexOf('<script src="./appearance.js?');
-  if (appearancePosition < 0 || appearancePosition > indexHtml.indexOf('./styles.css')) {
+  if (appearancePosition < 0 || appearancePosition > indexHtml.indexOf("./styles.css")) {
     throw new Error("index.html must apply appearance before loading styles.css");
   }
-  const pwaModule = await assertIncludes(join(options.artifactDir, "pwa.js"), "./service-worker.js", "service worker registration");
+  const pwaModule = await assertIncludes(
+    join(options.artifactDir, "pwa.js"),
+    "./service-worker.js",
+    "service worker registration",
+  );
   if (!pwaModule.includes("navigator.serviceWorker.register")) {
     throw new Error("pwa.js does not register a service worker");
   }
@@ -244,12 +249,17 @@ async function main() {
     "self.__SITCON_PHOTO_FINDER_PRECACHE_URLS__ = [",
     "PWA precache list",
   );
-  if (!serviceWorker.includes("self.__SITCON_PHOTO_FINDER_DATA_URLS__ = [") || !serviceWorker.includes("sitcon-photo-finder-cache-fallback")) {
+  if (
+    !serviceWorker.includes("self.__SITCON_PHOTO_FINDER_DATA_URLS__ = [") ||
+    !serviceWorker.includes("sitcon-photo-finder-cache-fallback")
+  ) {
     throw new Error("service-worker.js must cache finder data and report cache fallback usage");
   }
   const version = serviceWorker.match(/__SITCON_PHOTO_FINDER_CACHE_VERSION__ = "([a-f0-9]{16})"/)?.[1];
   if (!version) throw new Error("service-worker.js must declare the content-based build version");
-  const precacheUrls = JSON.parse(serviceWorker.match(/__SITCON_PHOTO_FINDER_PRECACHE_URLS__ = (\[[^\n]+\]);/)?.[1] ?? "[]");
+  const precacheUrls = JSON.parse(
+    serviceWorker.match(/__SITCON_PHOTO_FINDER_PRECACHE_URLS__ = (\[[^\n]+\]);/)?.[1] ?? "[]",
+  );
   if (!["./", "./index.html"].every((url) => precacheUrls.includes(url))) {
     throw new Error("service-worker.js must retain navigation URLs for offline fallback");
   }
@@ -261,7 +271,11 @@ async function main() {
     assertAssetVersion(url, version);
     if (!precacheUrls.includes(url)) throw new Error(`HTML asset is missing from precache: ${url}`);
   }
-  if (["./appearance.js", "./assets/brand-logo.svg", "./assets/brand-logo-white.svg"].some((url) => !precacheUrls.includes(versionedAssetUrl(url, version)))) {
+  if (
+    ["./appearance.js", "./assets/brand-logo.svg", "./assets/brand-logo-white.svg"].some(
+      (url) => !precacheUrls.includes(versionedAssetUrl(url, version)),
+    )
+  ) {
     throw new Error("service-worker.js must precache appearance and both brand variants");
   }
   const requiredMetadata = [
@@ -302,7 +316,11 @@ async function main() {
   }
   const dataMode = extractConfigString(config, "mode");
   if (dataMode === "runtime-csv") {
-    if (!/https:\/\/docs\.google\.com\/spreadsheets\/d\/[^/]+\/gviz\/tq/.test(config.match(/albumsCsvUrl: ([^,]+)/)?.[1] ?? "")) {
+    if (
+      !/https:\/\/docs\.google\.com\/spreadsheets\/d\/[^/]+\/gviz\/tq/.test(
+        config.match(/albumsCsvUrl: ([^,]+)/)?.[1] ?? "",
+      )
+    ) {
       throw new Error("config.js does not appear to point albumsCsvUrl at a public Google Sheets CSV URL");
     }
     if (!/https:\/\/docs\.google\.com\/spreadsheets\/d\/[^/]+\/gviz\/tq/.test(config)) {

@@ -3,7 +3,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs as parseNodeArgs } from "node:util";
 import { googleSheetsSpreadsheetId, projectConfig } from "../lib/core/project-config.mjs";
-import { collectRelativeJavaScriptImportGraph, rewriteRelativeJavaScriptImports } from "../lib/pages/js-import-graph.mjs";
+import {
+  collectRelativeJavaScriptImportGraph,
+  rewriteRelativeJavaScriptImports,
+} from "../lib/pages/js-import-graph.mjs";
 import {
   buildStaticFinderPayloads,
   defaultFinderDataDir,
@@ -76,10 +79,19 @@ function parseArgs(argv) {
       throw new Error("--shard-size must be a positive integer");
     }
     if (options.dataMode === "runtime-csv" && !options.photosCsvUrl && !options.spreadsheetId) {
-      throw new Error("Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url");
+      throw new Error(
+        "Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url",
+      );
     }
-    if (options.dataMode === "static-sharded" && options.dataSource === "public-csv" && !options.spreadsheetId && !options.photosCsvUrl) {
-      throw new Error("Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url");
+    if (
+      options.dataMode === "static-sharded" &&
+      options.dataSource === "public-csv" &&
+      !options.spreadsheetId &&
+      !options.photosCsvUrl
+    ) {
+      throw new Error(
+        "Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url",
+      );
     }
   }
 
@@ -163,21 +175,27 @@ export function versionedAssetUrl(path, version) {
 
 export async function versionPagesAssets(outputDir, { dataMode, jsFiles }) {
   const precacheUrls = buildPrecacheUrls({ dataMode, jsFiles });
-  const fingerprints = await Promise.all(precacheUrls.filter((url) => url !== "./").map(async (url) => [
-    url, sha256(await readFile(join(outputDir, url))),
-  ]));
+  const fingerprints = await Promise.all(
+    precacheUrls.filter((url) => url !== "./").map(async (url) => [url, sha256(await readFile(join(outputDir, url)))]),
+  );
   fingerprints.push(["./service-worker.js", sha256(await readFile("app/service-worker.js"))]);
   const version = sha256(JSON.stringify(fingerprints)).slice(0, 16);
   const assetUrls = new Set(precacheUrls.filter((url) => url !== "./" && url !== "./index.html"));
   const indexPath = join(outputDir, "index.html");
   const html = await readFile(indexPath, "utf8");
-  await writeFile(indexPath, html.replace(/\b(src|href)="([^"]+)"/g, (match, attribute, url) =>
-    assetUrls.has(url) ? `${attribute}="${versionedAssetUrl(url, version)}"` : match,
-  ));
+  await writeFile(
+    indexPath,
+    html.replace(/\b(src|href)="([^"]+)"/g, (match, attribute, url) =>
+      assetUrls.has(url) ? `${attribute}="${versionedAssetUrl(url, version)}"` : match,
+    ),
+  );
   for (const file of jsFiles) {
     const path = join(outputDir, file);
     const source = await readFile(path, "utf8");
-    await writeFile(path, rewriteRelativeJavaScriptImports(source, (url) => versionedAssetUrl(url, version)));
+    await writeFile(
+      path,
+      rewriteRelativeJavaScriptImports(source, (url) => versionedAssetUrl(url, version)),
+    );
   }
   const configPath = join(outputDir, "config.js");
   let config = await readFile(configPath, "utf8");
@@ -250,9 +268,14 @@ async function buildStaticFinderData({ albumsCsvUrl, outputDir, photosCsvUrl, da
   const payloads = buildStaticFinderPayloads({
     ...input,
     shardSize,
-    source: dataSource === "export"
-      ? { type: "export", albumsCsvPath: "tmp/sheets-export/albums.csv", photosCsvPath: "tmp/sheets-export/photos.csv" }
-      : { type: "public-csv", albumsCsvUrl, photosCsvUrl },
+    source:
+      dataSource === "export"
+        ? {
+            type: "export",
+            albumsCsvPath: "tmp/sheets-export/albums.csv",
+            photosCsvPath: "tmp/sheets-export/photos.csv",
+          }
+        : { type: "public-csv", albumsCsvUrl, photosCsvUrl },
   });
   await writeStaticFinderDataArtifacts({
     outputDir: join(outputDir, defaultFinderDataDir),
@@ -288,7 +311,9 @@ function absoluteMetadataUrl(siteUrl, path) {
 function renderMetadataHtml() {
   const title = String(projectConfig.frontend?.appTitle ?? "Flickr Photo Finder").trim();
   const metadata = projectConfig.frontend?.metadata ?? {};
-  const description = String(metadata.description ?? "SITCON 公開照片索引，依工作需求、內容與整理狀態快速找圖。").trim();
+  const description = String(
+    metadata.description ?? "SITCON 公開照片索引，依工作需求、內容與整理狀態快速找圖。",
+  ).trim();
   const siteUrl = normalizeSiteUrl(metadata.siteUrl);
   const imageUrl = absoluteMetadataUrl(siteUrl, metadata.imagePath ?? "./assets/og-image.png");
   const imageAlt = String(metadata.imageAlt ?? `${title} 分享預覽圖`).trim();
@@ -308,14 +333,19 @@ function renderMetadataHtml() {
     imageUrl ? `<meta property="og:image:width" content="1200" />` : "",
     imageUrl ? `<meta property="og:image:height" content="630" />` : "",
     imageUrl ? `<meta property="og:image:alt" content="${escapeHtmlAttribute(imageAlt)}" />` : "",
-    imageUrl ? `<meta name="twitter:card" content="summary_large_image" />` : `<meta name="twitter:card" content="summary" />`,
+    imageUrl
+      ? `<meta name="twitter:card" content="summary_large_image" />`
+      : `<meta name="twitter:card" content="summary" />`,
     `<meta name="twitter:title" content="${escapeHtmlAttribute(title)}" />`,
     `<meta name="twitter:description" content="${escapeHtmlAttribute(description)}" />`,
     imageUrl ? `<meta name="twitter:image" content="${escapeHtmlAttribute(imageUrl)}" />` : "",
     imageUrl ? `<meta name="twitter:image:alt" content="${escapeHtmlAttribute(imageAlt)}" />` : "",
   ];
 
-  return tags.filter(Boolean).map((tag) => `    ${tag}`).join("\n");
+  return tags
+    .filter(Boolean)
+    .map((tag) => `    ${tag}`)
+    .join("\n");
 }
 
 export function renderLoadingShell(source, { pages }) {
@@ -327,7 +357,10 @@ export function renderLoadingShell(source, { pages }) {
     const original = labels.find((label) => label.includes(`id="${id}"`));
     if (!original) throw new Error(`app/index.html is missing the label for ${id}`);
     const compact = definition.group !== "core";
-    let label = original.replace(/<span>[\s\S]*?<\/span>/, () => `<span>${escapeHtmlAttribute(definition.label)}</span>`);
+    let label = original.replace(
+      /<span>[\s\S]*?<\/span>/,
+      () => `<span>${escapeHtmlAttribute(definition.label)}</span>`,
+    );
     if (original.includes("<select")) {
       const placeholder = escapeHtmlAttribute(compact ? definition.label : definition.emptyLabel);
       label = `<label${compact ? ' class="compact-filter"' : ""}>
@@ -346,9 +379,17 @@ export function renderLoadingShell(source, { pages }) {
       advanced.push(label);
     }
   }
-  const taskButtons = pages.taskModes.map((task) => `<button type="button" class="task-mode" data-task-mode="${escapeHtmlAttribute(task.id)}"><strong>${escapeHtmlAttribute(task.label)}</strong><span>${escapeHtmlAttribute(task.description)}</span></button>`).join("\n");
+  const taskButtons = pages.taskModes
+    .map(
+      (task) =>
+        `<button type="button" class="task-mode" data-task-mode="${escapeHtmlAttribute(task.id)}"><strong>${escapeHtmlAttribute(task.label)}</strong><span>${escapeHtmlAttribute(task.description)}</span></button>`,
+    )
+    .join("\n");
   return source
-    .replace('<div id="taskModes" class="task-modes"></div>', () => `<div id="taskModes" class="task-modes">${taskButtons}</div>`)
+    .replace(
+      '<div id="taskModes" class="task-modes"></div>',
+      () => `<div id="taskModes" class="task-modes">${taskButtons}</div>`,
+    )
     .replace(/<!-- primary-filters:start -->[\s\S]*?<!-- primary-filters:end -->/, () => primary.join("\n"))
     .replace("<!-- advanced-filters -->", () => advanced.join("\n"));
 }
@@ -392,10 +433,14 @@ export async function buildPagesArtifact({
     throw new Error(`--data-source must be one of: ${[...finderDataSources].join(", ")}`);
   }
   if (!photosCsvUrl && !spreadsheetId && dataMode === "runtime-csv") {
-    throw new Error("Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url");
+    throw new Error(
+      "Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url",
+    );
   }
   if (!photosCsvUrl && !spreadsheetId && dataMode === "static-sharded" && dataSource === "public-csv") {
-    throw new Error("Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url");
+    throw new Error(
+      "Set googleSheets.spreadsheetId in config/project.json, pass --spreadsheet-id, or pass --photos-csv-url",
+    );
   }
 
   const resolvedAlbumsCsvUrl = albumsCsvUrl || (spreadsheetId ? googleSheetsCsvUrl(spreadsheetId, "albums") : "");

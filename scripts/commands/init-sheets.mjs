@@ -112,10 +112,9 @@ function sponsorshipItemsToCsv(snapshot) {
     }
   }
 
-  return `${[
-    sponsorshipItemHeaders.join(","),
-    ...rows.map((row) => toCsvLine(sponsorshipItemHeaders, row)),
-  ].join("\n")}\n`;
+  return `${[sponsorshipItemHeaders.join(","), ...rows.map((row) => toCsvLine(sponsorshipItemHeaders, row))].join(
+    "\n",
+  )}\n`;
 }
 
 function validateGeneratedCsv(paths) {

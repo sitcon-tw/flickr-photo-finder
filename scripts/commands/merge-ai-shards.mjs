@@ -139,7 +139,10 @@ async function updateExecutionLogFromArtifacts({ manifestPath, outputPath, shard
     }
     const artifactCount = await countJsonFilesIfExists(entry.photo_artifact_dir);
     entry.photo_artifact_count = artifactCount;
-    if (artifactCount === Number(entry.photo_count || 0) && (!entry.status || entry.status === "pending" || entry.status === "running")) {
+    if (
+      artifactCount === Number(entry.photo_count || 0) &&
+      (!entry.status || entry.status === "pending" || entry.status === "running")
+    ) {
       entry.status = "completed";
     }
   }
@@ -177,7 +180,9 @@ export async function mergeAiShards(options) {
   const shardManifest = await maybeReadJson(join(shardDir, "shard-manifest.json"));
   const artifactCount = await countJsonFilesIfExists(artifactDir);
   if (artifactCount === 0) {
-    throw new Error(`No per-photo artifacts found in ${artifactDir}. Re-run shard workers with checkpointed photo artifacts; legacy shard outputs are not adoptable.`);
+    throw new Error(
+      `No per-photo artifacts found in ${artifactDir}. Re-run shard workers with checkpointed photo artifacts; legacy shard outputs are not adoptable.`,
+    );
   }
 
   await mergePhotoArtifacts({
