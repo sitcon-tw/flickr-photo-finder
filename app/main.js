@@ -33,6 +33,7 @@ import {
   updateSourceFilterHints,
 } from "./controls.js";
 import { loadFinderData, optionLabelsFor } from "./data-loader.js";
+import { bindKeyboardShortcuts } from "./keyboard-shortcuts.js";
 import { renderOverview as renderOverviewPanel } from "./overview-render.js";
 import {
   copyTextToClipboard,
@@ -1335,7 +1336,8 @@ document.addEventListener("click", (event) => {
   closeCandidateCopyMenu();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
+  if (event.key === "Escape" && !controls.candidateCopyMenu.hidden && !event.defaultPrevented) {
+    event.preventDefault();
     closeCandidateCopyMenu();
   }
 });
@@ -1351,9 +1353,29 @@ elements.aiAssistantSheetLink.addEventListener("click", () => {
 window.addEventListener("hashchange", revealPhotoFromHash);
 window.addEventListener("scroll", queueAutoLoadMore, { passive: true });
 window.addEventListener("resize", queueAutoLoadMore);
+const shortcutHelpDialog = document.querySelector("#shortcutHelpDialog");
+bindKeyboardShortcuts({
+  searchInput: controls.search,
+  helpButton: document.querySelector("#shortcutHelpButton"),
+  helpDialog: shortcutHelpDialog,
+  closeHelpButton: document.querySelector("#closeShortcutHelpButton"),
+  enabled: () => document.body.dataset.loadState === "ready",
+  focusSearch: () => {
+    if (isMobileSheet()) {
+      openFilterSheet();
+    }
+    controls.search.focus();
+  },
+  getCandidateButton: (target) => target?.closest?.("#photoGrid .photo-card")?.querySelector(".photo-candidate-button"),
+  hasOverlay: () =>
+    Boolean(isPreviewOpen()) ||
+    elements.searchPanel.classList.contains("is-filter-open") ||
+    elements.sidePanel.classList.contains("is-candidate-open"),
+  closeOverlay: closeMobileOverlays,
+});
+
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    closeMobileOverlays();
+  if (event.defaultPrevented || shortcutHelpDialog.open) {
     return;
   }
   if (!isMobileSheet() && event.key === "ArrowLeft" && navigatePreview(-1)) {

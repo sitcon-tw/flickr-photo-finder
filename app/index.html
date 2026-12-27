@@ -52,6 +52,7 @@
               GitHub 專案
             </a>
           </nav>
+          <button id="shortcutHelpButton" type="button" aria-haspopup="dialog">快捷鍵</button>
           <button id="appearanceButton" class="appearance-button" type="button" aria-label="切換明暗外觀" title="切換明暗外觀">
             <svg class="appearance-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20.5 13.2A8.6 8.6 0 0 1 10.8 3.5a8.6 8.6 0 1 0 9.7 9.7Z" />
@@ -351,6 +352,20 @@
           <dl id="previewDetails" class="preview-details"></dl>
         </div>
       </div>
+    </dialog>
+
+    <dialog id="shortcutHelpDialog" class="shortcut-help-dialog" aria-labelledby="shortcutHelpTitle">
+      <div class="dialog-header">
+        <h2 id="shortcutHelpTitle">鍵盤快捷鍵</h2>
+        <button id="closeShortcutHelpButton" type="button" autofocus>關閉</button>
+      </div>
+      <dl>
+        <dt><kbd>/</kbd></dt><dd>聚焦搜尋框</dd>
+        <dt><kbd>Esc</kbd></dt><dd>清除搜尋或關閉視窗</dd>
+        <dt><kbd>a</kbd></dt><dd>將焦點所在照片加入或移出候選清單</dd>
+        <dt><kbd>?</kbd></dt><dd>顯示快捷鍵說明</dd>
+      </dl>
+      <p>在輸入欄位中不觸發單鍵快捷鍵。</p>
     </dialog>
 
     <script type="module" src="./main.js"></script>
